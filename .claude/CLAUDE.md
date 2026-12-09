@@ -6,6 +6,7 @@ A Claude Code plugin. This repo is both the marketplace (`.claude-plugin/marketp
 
 ```sh
 claude plugin validate --strict .
+node --test tests/    # installs sharp into a temp folder; CADGENTIC_DEPS points it at another
 ```
 
 ## Constraints
