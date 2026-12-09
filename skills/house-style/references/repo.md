@@ -37,7 +37,7 @@ This drafts the text only. The `cadgentic:issue` skill owns the target repo, the
 
 - **Title:** a subject's limits (one line, 72 characters or fewer, no trailing period), naming the problem, since nothing has changed yet. A bug states the symptom ("Cart total ignores a removed coupon"). A feature request can be imperative ("Add a CSV export to the orders grid").
 - **Use the repo's issue template** when `.github/ISSUE_TEMPLATE/` has one, keeping its headings and fields exactly.
-- **A bug report without a template:** what happened, what was expected, and numbered steps to reproduce, with the error in a fenced block, verbatim. Add the environment (browser, version, OS) only where it plausibly matters. A small bug is a sentence or two and the steps, with no headings.
+- **A bug report without a template:** what happened, what was expected, and numbered steps to reproduce, with the error in a fenced block, verbatim. When neither the user nor the evidence says what should happen instead, leave the expectation out rather than picking one. Add the environment (browser, version, OS) only where it plausibly matters. A small bug is a sentence or two and the steps, with no headings.
 - **Label a suspected cause as one** ("I suspect the cache key doesn't include the locale."). State a cause flatly only once it's confirmed.
 - **A feature request leads with the problem, then the proposal.** On someone else's project, offer it ("Would you be open to a PR that adds…?") and concede an obvious objection first.
 - **Repro steps are where invention does the most damage.** List only steps that were actually run or that the user described, and versions only from a lockfile, real output, or the user.
