@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|mcp__.+BitbucketRepoPullRequest",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/git-guard.py\"",
+            "timeout": 15
+          }
+        ]
+      }
+    ]
+  }
+}

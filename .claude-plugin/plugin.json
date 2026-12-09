@@ -65,7 +65,7 @@
     "enforce_skills": {
       "type": "boolean",
       "title": "Enforce the skills",
-      "description": "Block a git commit, gh pr create or gh issue create that didn't come through cadgentic's skills.",
+      "description": "Run the hook that sends commits, issues and pull requests through cadgentic's skills (gh pull requests on work projects only), keeps work-project commits off protected branches, and blocks Bitbucket merges and approvals.",
       "default": true
     }
   }
