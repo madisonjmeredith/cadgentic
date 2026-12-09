@@ -1,0 +1,72 @@
+{
+  "name": "cadgentic",
+  "version": "0.1.0",
+  "description": "Git workflow skills for Claude Code: commits, pull requests, issues and docs passes written to one house style, a hook that keeps them in use, and SVG and image optimization.",
+  "author": {
+    "name": "Madison Meredith",
+    "url": "https://github.com/madisonjmeredith"
+  },
+  "homepage": "https://github.com/madisonjmeredith/cadgentic",
+  "repository": "https://github.com/madisonjmeredith/cadgentic",
+  "license": "MIT",
+  "keywords": [
+    "git",
+    "commit",
+    "pull-request",
+    "github",
+    "bitbucket",
+    "docs",
+    "svg",
+    "images"
+  ],
+  "userConfig": {
+    "voice_skill": {
+      "type": "string",
+      "title": "Voice skill",
+      "description": "A skill that writes commit messages, pull requests and issues in your own voice. Leave empty to use cadgentic's house style.",
+      "default": ""
+    },
+    "voice_label": {
+      "type": "string",
+      "title": "Voice label",
+      "description": "Ends the Claude Code line on pull requests and issues written by your voice skill, as in \"in Sam's voice\". Leave empty for none.",
+      "default": ""
+    },
+    "work_email_domain": {
+      "type": "string",
+      "title": "Work email domain",
+      "description": "A repo is a work project when its git user.email ends with @ and this domain. Work projects get ticket prefixes, pushes after each commit, reviewers and protected branches. Leave empty to treat every repo as personal.",
+      "default": ""
+    },
+    "ticket_pattern": {
+      "type": "string",
+      "title": "Ticket pattern",
+      "description": "A regular expression for ticket keys in branch names on work projects, such as [A-Z][A-Z0-9]+-[0-9]+. A match prefixes commit subjects and pull request titles as [KEY]. Leave empty for no prefix.",
+      "default": ""
+    },
+    "pr_reviewer": {
+      "type": "string",
+      "title": "Pull request reviewer",
+      "description": "The GitHub user or team to request on a work project's pull request into a protected branch. Leave empty for none.",
+      "default": ""
+    },
+    "protected_branches": {
+      "type": "string",
+      "title": "Protected branches",
+      "description": "Comma-separated branches that work projects never commit to directly.",
+      "default": "main,master"
+    },
+    "bitbucket_mcp_server": {
+      "type": "string",
+      "title": "Bitbucket MCP server",
+      "description": "The name of the Atlassian MCP server that has the Bitbucket tools, for pull requests on Bitbucket.",
+      "default": "bitbucket"
+    },
+    "enforce_skills": {
+      "type": "boolean",
+      "title": "Enforce the skills",
+      "description": "Block a git commit, gh pr create or gh issue create that didn't come through cadgentic's skills.",
+      "default": true
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "name": "cadgentic",
+  "description": "Madison Meredith's Claude Code plugins.",
+  "owner": {
+    "name": "Madison Meredith",
+    "url": "https://github.com/madisonjmeredith"
+  },
+  "plugins": [
+    {
+      "name": "cadgentic",
+      "source": "./",
+      "description": "Git workflow skills for Claude Code: commits, pull requests, issues and docs passes written to one house style, a hook that keeps them in use, and SVG and image optimization."
+    }
+  ]
+}
