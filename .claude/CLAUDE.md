@@ -6,14 +6,23 @@ A Claude Code plugin. This repo is both the marketplace (`.claude-plugin/marketp
 
 ```sh
 claude plugin validate --strict .
+claude --plugin-dir .    # a session with this working copy loaded, no install needed
 node --test tests/    # installs sharp into a temp folder; CADGENTIC_DEPS points it at another
+node --test --test-name-pattern='cdn' tests/    # one image test
 python3 -m unittest discover -s tests -p 'test_*.py'    # the hook
+python3 -m unittest tests.test_git_guard.GitGuardTest.test_off_switch    # one hook test
 ```
+
+## How the pieces connect
+
+- The hook (`scripts/git-guard.py`) lets `git commit`, `gh issue create`, and, on work projects, `gh pr create` through only when the command carries the `CLAUDE_SKILL=<skill>` prefix its skill writes. For a commit it also reads the session transcript for a run of the commit skill newer than HEAD. Renaming a skill or changing the command it runs means updating the hook and `tests/test_git_guard.py` with it.
+- commit, pull-request, issue, and update-docs hand their prose to the skill named in `voice_skill`, or to `cadgentic:house-style` when it's empty. Writing rules go in house-style's references; the calling skills keep only the workflow.
+- prune-comments, update-docs, and side-issue each launch a fresh subagent that never sees the conversation, because the session that wrote a comment or found a bug is the worst judge of it. Keep their briefs self-contained, and never switch them to a fork.
 
 ## Constraints
 
-- The repo is public. Keep names, emails, home-folder paths, employers, clients and ticket keys out of every file and commit; examples use `example.test`, `ABC-123` and `owner/repo`.
-- Settings live in `userConfig` in `plugin.json`. Skills read them as `${user_config.<key>}`, which Claude Code substitutes with the saved value or the default, so an empty default reaches the skill as an empty string.
+- The repo is public. Keep names, emails, home-folder paths, employers, clients and ticket keys out of every file and commit, apart from the author and repository links in the manifests and the README's install command; examples use `example.test`, `ABC-123` and `owner/repo`.
+- Settings live in `userConfig` in `plugin.json`. Skills read them as `${user_config.<key>}`, which Claude Code substitutes with the saved value or the default, so an empty default reaches the skill as an empty string. The hook can't use that syntax: it reads `CLAUDE_PLUGIN_OPTION_<KEY>`, which exists only once the user saves the option, and falls back to the default in `plugin.json`.
 - Skill text finds its own files with `${CLAUDE_SKILL_DIR}` and persistent installs with `${CLAUDE_PLUGIN_DATA}`. Neither is set in the Bash tool's environment, so they only work written into a skill's Markdown.
-- Skills and agents are namespaced when one calls another: `cadgentic:commit`, `cadgentic:comment-pruner`.
+- Skills and agents are namespaced when one calls another: `cadgentic:commit`, `cadgentic:comment-pruner`. Grep for that name to find a skill's callers before changing what it takes or returns.
 - Bump `version` in `plugin.json` for any change users should get. Installed copies stay on the old version until it changes.
