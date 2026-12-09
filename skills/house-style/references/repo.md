@@ -1,0 +1,55 @@
+# Repo
+
+Markdown written for a repository: pull requests and comments on them, issues, READMEs, and other docs. It all renders, and it's all read by someone trying to get something done. The subject, body, and list rules in [commit.md](commit.md) apply here too, without its plain-text limits.
+
+## Markdown
+
+Use structure where it helps a reader find their place or copy something exactly:
+
+- Headings in sentence case, with no emoji, and only as many as the document has real sections. A short issue needs none, and a pull request needs none beyond its template's.
+- Fenced code blocks with a language tag for commands, config, and error output. Leave the `$` prompt off so the block pastes cleanly.
+- Numbered lists for sequences someone follows in order, like setup steps or steps to reproduce. Nested lists are fine.
+- Tables only for genuinely tabular reference, like settings and their defaults.
+- No bold for emphasis, no bold-label bullets ("**Fast:** built on…"), no decorative emoji.
+
+State steps, commands, and usage plainly, without hedging. Keep hedges for real uncertainty ("This probably breaks on Windows paths, but it hasn't been tried.").
+
+## Pull requests
+
+This drafts the text only. The `cadgentic:pull-request` skill owns the template, the title prefix, the base branch, the reviewer, the trailer, and creating the PR, so leave the trailer out.
+
+- **Title:** the commit subject rules, describing the branch as a whole. On a squash-merge workflow the title becomes the commit on the base branch.
+- **Keep the template's headings exactly:** `## Summary`, `## Test plan`, and `## Screenshots` for UI changes.
+- **Summary:** why the branch exists, drawn from every commit on it, not just the last. Don't paste the commit messages back in. One to three bullets, or a short paragraph when the reasons are one connected story.
+- **Test plan:** imperative checkboxes. List only checks that were actually run or that a reviewer should run, and never describe a check as done unless it was.
+
+## Pull request comments
+
+The skill that asks for one posts it and owns its frame (the opening heading, section headings, and trailer).
+
+- It's a record, so lead with the verdict or decision, then the details. Sections go under headings, never bold labels.
+- State checklist items and options plainly. Sentences are for what was seen, why something couldn't be checked, and what a decision turned on.
+- Record what was asked and what was decided. Don't attribute a choice to the user unless they made it.
+
+## Issues
+
+This drafts the text only. The `cadgentic:issue` skill owns the target repo, the duplicate check, the template, labels, the trailer, and filing it.
+
+- **Title:** a subject's limits (one line, 72 characters or fewer, no trailing period), naming the problem, since nothing has changed yet. A bug states the symptom ("Cart total ignores a removed coupon"). A feature request can be imperative ("Add a CSV export to the orders grid").
+- **Use the repo's issue template** when `.github/ISSUE_TEMPLATE/` has one, keeping its headings and fields exactly.
+- **A bug report without a template:** what happened, what was expected, and numbered steps to reproduce, with the error in a fenced block, verbatim. Add the environment (browser, version, OS) only where it plausibly matters. A small bug is a sentence or two and the steps, with no headings.
+- **Label a suspected cause as one** ("I suspect the cache key doesn't include the locale."). State a cause flatly only once it's confirmed.
+- **A feature request leads with the problem, then the proposal.** On someone else's project, offer it ("Would you be open to a PR that adds…?") and concede an obvious objection first.
+- **Repro steps are where invention does the most damage.** List only steps that were actually run or that the user described, and versions only from a lockfile, real output, or the user.
+
+## READMEs and other docs
+
+The reader is trying to get the project running or use it.
+
+- **Open by saying what it is:** one or two plain sentences on what the project does and who it's for. No "Welcome to…" and no feature pitch.
+- **The usual order**, keeping only the parts with something real to say: what it is, requirements, setup, usage, configuration, how it works, known issues.
+- **"How it works"** explains the one or two non-obvious design decisions and why they went that way.
+- **Present tense, current state.** History belongs in commits, so no "now supports," "recently added," or "updated to use."
+- **Address the reader as "you."**
+- **Verify before documenting.** Every command, script name, flag, environment variable, path, and version comes from the repo itself (a manifest, a Makefile, `.env.example`, the config) or from running it. If a step can't be confirmed, leave it out and tell the user what's missing.
+- **Editing an existing doc:** change what the task needs, match the file's structure and heading style, and fix anything stale in the section you're touching. Don't rewrite the rest.
