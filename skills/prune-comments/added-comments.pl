@@ -1,0 +1,93 @@
+#!/usr/bin/perl
+# Usage: added-comments.pl [base-ref]. Prints path:line: text for each comment line the change adds.
+use strict;
+use warnings;
+
+my $root = `git rev-parse --show-toplevel 2>/dev/null`;
+chomp $root;
+die "Not inside a git repository.\n" unless $root;
+chdir $root or die "Can't enter $root\n";
+
+my $base;
+if (@ARGV) {
+    $base = `git merge-base \Q$ARGV[0]\E HEAD 2>/dev/null`;
+    chomp $base;
+    die "Can't find a merge-base with $ARGV[0].\n" unless $base;
+} else {
+    $base = system('git rev-parse --verify -q HEAD >/dev/null') == 0
+          ? 'HEAD' : '4b825dc642cb6eb9a060e54bf8d69288fbee4904';
+}
+
+my $directive = qr{eslint|prettier-ignore|stylelint-|\@ts-|phpcs:|phpstan|psalm|noinspection|istanbul\signore|
+                   c8\signore|rubocop:|noqa|pylint:|type:\s*ignore|fmt:\s*(on|off)|theme-check-(dis|en)able|
+                   \@license|\@preserve|^\s*/\*!|webpackChunkName|\@vite-ignore|^\s*\#!|-\*-\s*coding}x;
+
+my ($file, $line, %hash_ok, %slash_ok, $in_block, $closer);
+
+sub skip_file {
+    my $f = shift;
+    return $f =~ m{\.(md|markdown|mdx|txt|json|lock|csv|svg|xml|log|map)$}i
+        || $f =~ m{\.min\.|(^|/)(node_modules|vendor|dist)/};
+}
+
+sub set_file {
+    $file = shift;
+    my ($ext) = $file =~ m{\.([^./]+)$};
+    $ext = lc($ext // '');
+    $hash_ok{$file}  = $ext !~ /^(css|scss|less)$/;
+    $slash_ok{$file} = $ext ne 'css';
+    $in_block = 0;
+}
+
+sub is_comment {
+    my $l = shift;
+    if ($in_block) {
+        $in_block = 0 if $l =~ $closer;
+        return 1;
+    }
+    if ($l =~ m{^\s*(/\*|<!--|\{%-?\s*comment\s*-?%\}|\{\{!?--|\{#)}) {
+        my $o = $1;
+        $closer = $o =~ m{^/} ? qr{\*/} : $o =~ /^</ ? qr{-->}
+                : $o =~ /comment/ ? qr{endcomment} : $o =~ /^\{\{/ ? qr{--\}\}} : qr{#\}};
+        (my $rest = $l) =~ s{^\s*\Q$o\E}{};
+        $in_block = $rest !~ $closer;
+        return 1;
+    }
+    return 1 if $slash_ok{$file} && $l =~ m{^\s*//|\s//\s};
+    return 1 if $hash_ok{$file} && $l =~ /^\s*#(\s|$)|\s#\s/;
+    return 1 if $l =~ m{^\s*(--\s|\{%-?\s*#|\*(\s|/|$))|<!--};
+    return 0;
+}
+
+sub report {
+    my ($n, $l) = @_;
+    return if $l =~ $directive || $l !~ /[A-Za-z]/ || $l =~ /^\s*\{%-?\s*(end)?comment\s*-?%\}\s*$/;
+    (my $t = $l) =~ s/^\s+|\s+$//g;
+    $t = substr($t, 0, 157) . '...' if length $t > 160;
+    print "$file:$n: $t\n";
+}
+
+open my $diff, '-|', 'git', 'diff', '--unified=0', '--no-color', '--no-ext-diff', $base, '--' or die "git diff failed\n";
+my $skipping = 0;
+while (<$diff>) {
+    chomp;
+    if (/^\+\+\+ (?:b\/)?(.*)$/) {
+        $skipping = $1 eq '/dev/null' || skip_file($1);
+        set_file($1) unless $skipping;
+        next;
+    }
+    next if $skipping || /^(---|diff |index |new file|deleted file|similarity|rename|old mode|new mode)/;
+    if (/^@@ -\S+ \+(\d+)/) { $line = $1; $in_block = 0; next }
+    if (/^\+(.*)$/) { report($line, $1) if is_comment($1); $line++ }
+}
+close $diff;
+
+for my $f (split /\0/, `git ls-files --others --exclude-standard -z`) {
+    next if skip_file($f) || -B $f;
+    set_file($f);
+    open my $fh, '<', $f or next;
+    while (my $l = <$fh>) {
+        chomp $l;
+        report($., $l) if is_comment($l);
+    }
+}
