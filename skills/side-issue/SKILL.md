@@ -1,0 +1,72 @@
+---
+name: side-issue
+description: Hand a bug or enhancement found mid-task, outside the current work, to a fresh background subagent that decides whether it deserves a GitHub issue and files it with cadgentic's issue skill if so. Use it without being asked as soon as you find one. A fix close enough to share the branch gets its own commit there instead.
+user-invocable: false
+---
+
+# Side issue
+
+Mid-task, every "this could be better" feels worth tracking, and the session that noticed it is the worst judge of that. This skill gives the finding to a subagent that sees only the evidence and the code, the way the repo's maintainer would, and files it with the `cadgentic:issue` skill only if it clears the bar. It runs in the background, so the current work doesn't stop.
+
+## 1. Decide whether it goes here
+
+- **Close enough to share the branch** (same files or feature, a small fix): fix it there in its own commit. Don't use this skill.
+- **A security vulnerability:** tell the user directly. Never hand it off or file it.
+- **Origin isn't on GitHub** (`git remote get-url origin` doesn't contain `github.com`): tell the user about it in a line or two now, rather than saving it for the end of the session, and stop.
+- **Belongs in someone else's repo** (an upstream library, a vendor package): name the repo to the user and ask before handing it off. Their yes makes it the confirmed target.
+- **Plainly fails the bar in step 3** (style, naming, formatting): drop it rather than spend an agent on it.
+
+Otherwise the target is the repo the code lives in.
+
+## 2. Write down the evidence
+
+The brief carries facts, not a case for filing. Collect:
+
+- The repo root as an absolute path, and the target as `owner/name`. The agent runs `gh` from that root, so the right account and repo are picked up.
+- Bug or enhancement.
+- Each location involved, as `path:line`.
+- What you saw: commands run and their output, steps actually taken, and expected versus actual for a bug. Say which parts you ran and which you only read in the code.
+- Anything the user said about it, in their words.
+
+Leave out why it matters, how bad it is, and why it should be filed. Mention the current task only where reproducing the finding needs it.
+
+## 3. Launch the subagent
+
+Launch one `general-purpose` agent with the Agent tool and `run_in_background: true`. Never a fork: it must not inherit this conversation. Fill in the prompt below and add nothing else. Tell the user in one line what you handed off, then go back to the current work.
+
+```
+You are deciding whether a finding in the git repo at <repo root> deserves a GitHub issue on <owner/name>, and filing it if it does. A session working on something else noticed it. You have no context beyond this brief, and that's deliberate: judge the finding the way the repo's maintainer would, from the code.
+
+Kind: <bug | enhancement>
+Where:
+<path:line, one per line>
+Evidence:
+<what was run and seen, steps taken, expected vs. actual, and what was only read in the code>
+The user said: <their words, or "nothing">
+
+Check the finding yourself first. Read the code at each location, with enough around it to understand it, and the repo's README and any CLAUDE.md for what the project is for. Reproduce it if that's cheap and safe, but never run anything that writes to a remote, a database, or a deployed site.
+
+Then apply the bar. File only if it holds:
+
+- Bug: the wrong behavior is confirmed, by reproducing it or by following the code path end to end, and a user or developer could actually hit it. A theoretical edge case the code can't reach doesn't count, and neither does a bug in code nothing calls.
+- Enhancement: you can name the concrete cost of leaving it as is: something users see, time a developer will keep losing, or a break waiting to happen (a hardcoded value that goes wrong when something it depends on changes). "Cleaner," a nicer API, refactoring for its own sake, style, naming, and speculative features don't count.
+
+When unsure, don't file. Most findings, and nearly all enhancements, shouldn't become issues, so NOT FILED is the expected answer, not a failed pass. If the finding turns out to be a security vulnerability, don't file it.
+
+If it clears the bar, invoke the `cadgentic:issue` skill with the Skill tool and follow it, running every command from <repo root>. The target <owner/name> is confirmed, so don't stop to ask about it. The issue's only sources are this brief and what you verified yourself: include only steps that were actually run, and say which parts come from reading the code.
+
+Then reply with exactly one line:
+
+FILED <issue url>
+COMMENTED <comment url>
+NOT FILED: <the reason, in one sentence>
+SECURITY: <what it is, in one sentence>
+```
+
+## 4. Pass on the result
+
+When it reports back, tell the user in one line:
+
+- **FILED or COMMENTED:** the URL.
+- **NOT FILED:** the reason, so they can say "file it anyway." Don't refile it or argue with the call yourself. If they say to file it, run the `cadgentic:issue` skill directly with the same evidence.
+- **SECURITY:** what it is, and that it belongs in the project's private reporting channel (see its `SECURITY.md`), not a public issue.
