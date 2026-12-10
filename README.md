@@ -40,7 +40,7 @@ These you run, or ask Claude for:
 
 These Claude reaches for on its own:
 
-- `side-issue` hands a bug or enhancement found mid-task to a background agent that decides whether it deserves an issue and files it if so. On a work project with a Jira assignee set, that's a Jira ticket through `/cadgentic:ticket` instead of a GitHub issue.
+- `side-issue` hands a bug or enhancement found mid-task to a background agent that decides whether it deserves an issue and files it if so. On a work project with a Jira assignee set, that's a Jira ticket through `/cadgentic:ticket` instead of a GitHub issue. Whatever it files gets a comment on the branch's pull request, posted once the pull request is open.
 - `optimize-svg` and `optimize-image` run whenever an SVG or image Claude is handling goes into a repo, a CMS, or your hands.
 - `house-style` writes the words for the commit, pull request, issue, and docs skills.
 

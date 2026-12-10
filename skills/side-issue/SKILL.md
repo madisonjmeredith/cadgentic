@@ -60,8 +60,8 @@ If it clears the bar, invoke the <`cadgentic:issue` | `cadgentic:ticket`> skill 
 
 Then reply with exactly one line:
 
-FILED <issue or ticket url>
-COMMENTED <comment url>
+FILED <issue or ticket url> <its title>
+COMMENTED <comment url> <the title of the issue or ticket the comment is on>
 DUPLICATE <declined ticket url>
 NOT FILED: <the reason, in one sentence>
 SECURITY: <what it is, in one sentence>
@@ -71,7 +71,40 @@ SECURITY: <what it is, in one sentence>
 
 When it reports back, tell the user in one line:
 
-- **FILED or COMMENTED:** the URL.
+- **FILED or COMMENTED:** the URL, and the pull request it went on in step 5, or that it's waiting for one.
 - **DUPLICATE:** the URL, and that the same finding was declined before.
-- **NOT FILED:** the reason, so they can say "file it anyway." Don't refile it or argue with the call yourself. If they say to file it, run the `cadgentic:issue` skill, or `cadgentic:ticket` for a Jira target, directly with the same evidence.
+- **NOT FILED:** the reason, so they can say "file it anyway." Don't refile it or argue with the call yourself. If they say to file it, run the `cadgentic:issue` skill, or `cadgentic:ticket` for a Jira target, directly with the same evidence, then go on to step 5 with what it files.
 - **SECURITY:** what it is, and that it belongs in the project's private reporting channel (see its `SECURITY.md`), not a public issue.
+
+## 5. Note it on the pull request
+
+A finding that was filed or commented also goes on the pull request for the branch it was found on (the branch from step 1), so the reviewer knows it was split off and where it went. Nothing else does: not a declined duplicate, a finding that wasn't filed, or a security issue.
+
+Find that branch's open pull request from the repo root:
+
+- **GitHub** (`origin` contains `github.com`): `gh pr list --head <branch> --state open --json number -q '.[0].number'`, which prints nothing when there isn't one.
+- **Bitbucket** (`origin` contains `bitbucket.org`): load the Bitbucket MCP server's tools in one `ToolSearch` call, `select:mcp__${user_config.bitbucket_mcp_server}__listBitbucketRepoPullRequests,mcp__${user_config.bitbucket_mcp_server}__addBitbucketRepoPullRequestComment`. Call `listBitbucketRepoPullRequests` with `state: "OPEN"` and `q: source.branch.name = "<branch>"`, taking `workspaceId` and `repoId` from the origin URL (`git@bitbucket.org:acme/storefront.git` gives `acme` and `storefront`).
+- **Any other host:** skip this step.
+
+Post the comment with `gh pr comment <number> --body` through a heredoc, or with `addBitbucketRepoPullRequestComment` (`prId` and `content`):
+
+```
+Found while working on this branch and filed separately: [<title>](<url>)
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+```
+
+For a COMMENTED result, the first line is `Found while working on this branch and added to [<title>](<url>), which already covered it.` Use the attribution line Claude Code's instructions give for pull requests in this session in place of the one shown, when there is one. If posting fails, the issue or ticket stands: tell the user what failed.
+
+When several are posted at once, they go in one comment:
+
+```
+Found while working on this branch:
+
+- Filed separately: [<title>](<url>)
+- Added to [<title>](<url>), which already covered it
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+```
+
+**No open pull request yet:** hold on to it. The `cadgentic:pull-request` skill posts what's waiting once the branch has one. If the branch never gets a pull request in this session, as when the work is committed straight to the default branch, there's nothing to post.

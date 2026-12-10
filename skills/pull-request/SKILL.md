@@ -21,7 +21,7 @@ git remote get-url origin
 
 ## Check for an open PR
 
-If the branch already has an open PR, don't open a second. Run the [docs pass](#docs-pass) with `origin/<branch-name>` as the base, push the commits the PR doesn't have yet (`git push`), and return that PR's URL. Nothing else in this skill applies.
+If the branch already has an open PR, don't open a second. Run the [docs pass](#docs-pass) with `origin/<branch-name>` as the base, push the commits the PR doesn't have yet (`git push`), post any [side issues](#side-issues) waiting for it, and return that PR's URL. Nothing else in this skill applies.
 
 - **GitHub:** `gh pr list --head <branch-name> --state open --json url -q '.[0].url'` prints the URL, or nothing when there isn't one.
 - **Bitbucket:** load the tools as [Creating the PR on Bitbucket](#creating-the-pr-on-bitbucket) says, then call `listBitbucketRepoPullRequests` with `state: "OPEN"` and `q: source.branch.name = "<branch-name>"`. A PR's URL is `https://bitbucket.org/<workspace>/<repo>/pull-requests/<id>`.
@@ -133,6 +133,10 @@ If none of them load, stop and tell the user the Bitbucket server isn't connecte
 3. Return the PR's URL: `links.html.href` in the response, or the URL form in [Check for an open PR](#check-for-an-open-pr) built from the `id`.
 
 cadgentic's hook blocks `createBitbucketRepoPullRequest` in a session that hasn't invoked this skill, and blocks the merge and approve tools in every session. Nothing needs adding to the call.
+
+## Side issues
+
+When the `cadgentic:side-issue` skill is holding findings it filed from this branch because the branch had no PR yet, post them on the PR now, in one comment, as that skill's "Note it on the pull request" step says.
 
 ## Never merge
 
