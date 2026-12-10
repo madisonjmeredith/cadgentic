@@ -1,28 +1,31 @@
 ---
 name: side-issue
-description: Hand a bug or enhancement found mid-task, outside the current work, to a fresh background subagent that decides whether it deserves a GitHub issue and files it with cadgentic's issue skill if so. Use it without being asked as soon as you find one. A fix close enough to share the branch gets its own commit there instead.
+description: Hand a bug or enhancement found mid-task, outside the current work, to a fresh background subagent that decides whether it deserves a GitHub issue (or, on a work project set up for Jira, a Jira ticket) and files it with cadgentic's issue or ticket skill if so. Use it without being asked as soon as you find one. A fix close enough to share the branch gets its own commit there instead.
 user-invocable: false
 ---
 
 # Side issue
 
-Mid-task, every "this could be better" feels worth tracking, and the session that noticed it is the worst judge of that. This skill gives the finding to a subagent that sees only the evidence and the code, the way the repo's maintainer would, and files it with the `cadgentic:issue` skill only if it clears the bar. It runs in the background, so the current work doesn't stop.
+Mid-task, every "this could be better" feels worth tracking, and the session that noticed it is the worst judge of that. This skill gives the finding to a subagent that sees only the evidence and the code, the way the repo's maintainer would, and files it only if it clears the bar: with the `cadgentic:ticket` skill on a work project set up for Jira, and with the `cadgentic:issue` skill everywhere else. It runs in the background, so the current work doesn't stop.
 
 ## 1. Decide whether it goes here
 
 - **Close enough to share the branch** (same files or feature, a small fix): fix it there in its own commit. Don't use this skill.
 - **A security vulnerability:** tell the user directly. Never hand it off or file it.
-- **Origin isn't on GitHub** (`git remote get-url origin` doesn't contain `github.com`): tell the user about it in a line or two now, rather than saving it for the end of the session, and stop.
-- **Belongs in someone else's repo** (an upstream library, a vendor package): name the repo to the user and ask before handing it off. Their yes makes it the confirmed target.
+- **Belongs in someone else's repo** (an upstream library, a vendor package): name the repo to the user and ask before handing it off. Their yes makes it the confirmed target, and it goes to GitHub like any other.
+- **A work project set up for Jira:** the work email domain setting ("${user_config.work_email_domain}") is set, `git config user.email` ends with `@` and that domain, and the Jira assignee setting ("${user_config.jira_assignee}") is set. The target is a Jira ticket, wherever `origin` is hosted. The agent runs in the background and can't ask, so find the related ticket's key now, the way step 1 of the `cadgentic:ticket` skill does, asking the user if it says to.
+- **Origin isn't on GitHub** (`git remote get-url origin` doesn't contain `github.com`) and it isn't a Jira ticket: tell the user about it in a line or two now, rather than saving it for the end of the session, and stop.
 - **Plainly fails the bar in step 3** (style, naming, formatting): drop it rather than spend an agent on it.
 
-Otherwise the target is the repo the code lives in.
+Otherwise the target is the GitHub repo the code lives in.
+
+Get the git facts these need in one Bash call: `git config user.email`, `git remote get-url origin`, `git branch --show-current`, and `git rev-parse --show-toplevel`.
 
 ## 2. Write down the evidence
 
 The brief carries facts, not a case for filing. Collect:
 
-- The repo root as an absolute path, and the target as `owner/name`. The agent runs `gh` from that root, so the right account and repo are picked up.
+- The repo root as an absolute path, and the target: `owner/name` for GitHub, or the related ticket's key for Jira. The agent runs every command from that root, so the right account and repo are picked up.
 - Bug or enhancement.
 - Each location involved, as `path:line`.
 - What you saw: commands run and their output, steps actually taken, and expected versus actual for a bug. Say which parts you ran and which you only read in the code.
@@ -35,7 +38,7 @@ Leave out why it matters, how bad it is, and why it should be filed. Mention the
 Launch one `general-purpose` agent with the Agent tool and `run_in_background: true`. Never a fork: it must not inherit this conversation. Fill in the prompt below and add nothing else. Tell the user in one line what you handed off, then go back to the current work.
 
 ```
-You are deciding whether a finding in the git repo at <repo root> deserves a GitHub issue on <owner/name>, and filing it if it does. A session working on something else noticed it. You have no context beyond this brief, and that's deliberate: judge the finding the way the repo's maintainer would, from the code.
+You are deciding whether a finding in the git repo at <repo root> deserves <the target: a GitHub issue on owner/name, or a Jira ticket related to the ticket key>, and filing it if it does. A session working on something else noticed it. You have no context beyond this brief, and that's deliberate: judge the finding the way the repo's maintainer would, from the code.
 
 Kind: <bug | enhancement>
 Where:
@@ -53,12 +56,13 @@ Then apply the bar. File only if it holds:
 
 When unsure, don't file. Most findings, and nearly all enhancements, shouldn't become issues, so NOT FILED is the expected answer, not a failed pass. If the finding turns out to be a security vulnerability, don't file it.
 
-If it clears the bar, invoke the `cadgentic:issue` skill with the Skill tool and follow it, running every command from <repo root>. The target <owner/name> is confirmed, so don't stop to ask about it. The issue's only sources are this brief and what you verified yourself: include only steps that were actually run, and say which parts come from reading the code.
+If it clears the bar, invoke the <`cadgentic:issue` | `cadgentic:ticket`> skill with the Skill tool and follow it, running every command from <repo root>. The target <owner/name | related ticket key> is confirmed, so don't stop to ask about it. Its only sources are this brief and what you verified yourself: include only steps that were actually run, and say which parts come from reading the code.
 
 Then reply with exactly one line:
 
-FILED <issue url>
+FILED <issue or ticket url>
 COMMENTED <comment url>
+DUPLICATE <existing ticket url>
 NOT FILED: <the reason, in one sentence>
 SECURITY: <what it is, in one sentence>
 ```
@@ -67,6 +71,6 @@ SECURITY: <what it is, in one sentence>
 
 When it reports back, tell the user in one line:
 
-- **FILED or COMMENTED:** the URL.
-- **NOT FILED:** the reason, so they can say "file it anyway." Don't refile it or argue with the call yourself. If they say to file it, run the `cadgentic:issue` skill directly with the same evidence.
+- **FILED, COMMENTED, or DUPLICATE:** the URL.
+- **NOT FILED:** the reason, so they can say "file it anyway." Don't refile it or argue with the call yourself. If they say to file it, run the `cadgentic:issue` skill, or `cadgentic:ticket` for a Jira target, directly with the same evidence.
 - **SECURITY:** what it is, and that it belongs in the project's private reporting channel (see its `SECURITY.md`), not a public issue.

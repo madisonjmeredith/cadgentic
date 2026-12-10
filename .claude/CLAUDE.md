@@ -16,8 +16,9 @@ python3 -m unittest tests.test_git_guard.GitGuardTest.test_off_switch    # one h
 ## How the pieces connect
 
 - The hook (`scripts/git-guard.py`) lets `git commit`, `gh issue create`, and, on work projects, `gh pr create` through only when the command carries the `CLAUDE_SKILL=<skill>` prefix its skill writes. For a commit it also reads the session transcript for a run of the commit skill newer than HEAD. Renaming a skill or changing the command it runs means updating the hook and `tests/test_git_guard.py` with it.
-- commit, pull-request, issue, and update-docs hand their prose to the skill named in `voice_skill`, or to `cadgentic:house-style` when it's empty. Writing rules go in house-style's references; the calling skills keep only the workflow.
-- prune-comments, update-docs, and side-issue each launch a fresh subagent that never sees the conversation, because the session that wrote a comment or found a bug is the worst judge of it. Keep their briefs self-contained, and never switch them to a fork.
+- commit, pull-request, issue, and update-docs hand their prose to the skill named in `voice_skill`, or to `cadgentic:house-style` when it's empty. Writing rules go in house-style's references; the calling skills keep only the workflow. ticket does the same with `jira_voice_skill`. Its prose rules are in house-style's repo reference; ticket keeps only the shape it parses back (the `Title:` line, `[screenshot]`, the `Estimate:` line, and the `---` rule).
+- prune-comments, update-docs, and side-issue each launch a fresh subagent that never sees the conversation, because the session that wrote a comment or found a bug is the worst judge of it. Keep their briefs self-contained, and never switch them to a fork. ticket's estimator is the same kind of agent; launched from side-issue's subagent it runs two levels below the main session, inside the three Claude Code allows.
+- ticket calls Atlassian's v2 MCP tools by name (`createJiraIssue`, `createJiraIssueLink`, `uploadAttachmentToJiraIssue`). The v1 endpoint used other names, so a server still on v1 fails to load them.
 
 ## Constraints
 

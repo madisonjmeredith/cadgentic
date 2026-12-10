@@ -9,7 +9,7 @@
     {
       "name": "cadgentic",
       "source": "./",
-      "description": "Git workflow skills for Claude Code: commits, pull requests, issues and docs passes written to one house style, a hook that keeps them in use, and SVG and image optimization."
+      "description": "Git workflow skills for Claude Code: commits, pull requests, issues, Jira tickets and docs passes written to one house style, a hook that keeps them in use, and SVG and image optimization."
     }
   ]
 }

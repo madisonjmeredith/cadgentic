@@ -1,7 +1,7 @@
 {
   "name": "cadgentic",
-  "version": "0.1.0",
-  "description": "Git workflow skills for Claude Code: commits, pull requests, issues and docs passes written to one house style, a hook that keeps them in use, and SVG and image optimization.",
+  "version": "0.2.0",
+  "description": "Git workflow skills for Claude Code: commits, pull requests, issues, Jira tickets and docs passes written to one house style, a hook that keeps them in use, and SVG and image optimization.",
   "author": {
     "name": "Madison Meredith",
     "url": "https://github.com/madisonjmeredith"
@@ -15,6 +15,7 @@
     "pull-request",
     "github",
     "bitbucket",
+    "jira",
     "docs",
     "svg",
     "images"
@@ -29,7 +30,7 @@
     "voice_label": {
       "type": "string",
       "title": "Voice label",
-      "description": "Ends the Claude Code line on pull requests and issues written by your voice skill, as in \"in Sam's voice\". Leave empty for none.",
+      "description": "Ends the Claude Code line on pull requests, issues, and Jira tickets written by your voice skills, as in \"in Sam's voice.\" Leave empty for none.",
       "default": ""
     },
     "work_email_domain": {
@@ -61,6 +62,36 @@
       "title": "Bitbucket MCP server",
       "description": "The name of the Atlassian MCP server that has the Bitbucket tools, for pull requests on Bitbucket.",
       "default": "bitbucket"
+    },
+    "jira_mcp_server": {
+      "type": "string",
+      "title": "Jira MCP server",
+      "description": "The name of the Atlassian MCP server to use for Jira, connected to Atlassian's v2 endpoint (https://mcp.atlassian.com/v2/mcp). Leave empty to use the Bitbucket MCP server.",
+      "default": ""
+    },
+    "jira_site": {
+      "type": "string",
+      "title": "Jira site",
+      "description": "Your Jira site, such as example.atlassian.net. Leave empty when your Atlassian account has only one site.",
+      "default": ""
+    },
+    "jira_assignee": {
+      "type": "string",
+      "title": "Jira assignee",
+      "description": "The Jira account ID or email of the person who reviews tickets for findings on work projects, such as a project manager. Each ticket is assigned to them and tags them. Leave empty to send work-project findings to GitHub like any other.",
+      "default": ""
+    },
+    "jira_label": {
+      "type": "string",
+      "title": "Jira label",
+      "description": "The label on every ticket filed for a finding, so they can be found and filtered.",
+      "default": "found-by-claude"
+    },
+    "jira_voice_skill": {
+      "type": "string",
+      "title": "Jira voice skill",
+      "description": "A skill that writes a Jira ticket's title and description in your own voice. Leave empty to use cadgentic's house style.",
+      "default": ""
     },
     "enforce_skills": {
       "type": "boolean",

@@ -1,0 +1,139 @@
+---
+name: ticket
+description: File a Jira ticket for a bug or enhancement found outside the current work on a work project, written for a project manager and client to sign off on. Sizes it in Claude hours with a Sonnet estimator, adds a screenshot when the problem shows at a public URL, then assigns it, tags the assignee, and links it to the branch's ticket. The side-issue skill calls it on work projects. Run it directly to file a finding yourself.
+argument-hint: [the finding] [ABC-123]
+---
+
+# Ticket
+
+On a work project, a finding outside the current work becomes a Jira ticket for the project manager, not a GitHub issue. They read it first, then send the client the part above the rule so the client can approve the hours. So the top half is written for people who aren't developers and makes the case for the work. The technical detail goes below a horizontal rule for whoever builds it.
+
+This skill files without a review pause. The assignee reviews the ticket in Jira before anyone else sees it.
+
+## Settings
+
+- Jira MCP server: "${user_config.jira_mcp_server}" (empty means the Bitbucket MCP server setting, "${user_config.bitbucket_mcp_server}")
+- Jira site: "${user_config.jira_site}"
+- Assignee: "${user_config.jira_assignee}" (an account ID or email)
+- Label: "${user_config.jira_label}"
+- Writer: "${user_config.jira_voice_skill}"
+- Ticket pattern: "${user_config.ticket_pattern}"
+
+If the assignee setting is empty, say Jira filing isn't set up and stop.
+
+## 1. Gather what's needed
+
+- **The finding:** bug or enhancement, each location as `path:line`, what was run and seen, what was only read in the code, and anything the user said. Take it from the request. A `cadgentic:side-issue` brief carries all of it.
+- **The related ticket:** the key passed in, or else the first match of the ticket pattern setting in the current branch name (`git branch --show-current`). The new ticket goes in that ticket's project and links back to it. If the pattern is empty or nothing matches, ask the user which ticket the work relates to. A caller running in the background can't ask, so it has to pass the key.
+- **A security vulnerability** never goes in a ticket. Tell the user and stop.
+
+## 2. Load the tools and look things up
+
+The tools are named `mcp__<server>__<tool>`, with the Jira MCP server setting (or the Bitbucket one) as `<server>`. They're usually deferred, so load them in one `ToolSearch` call:
+
+```
+select:mcp__<server>__getAccessibleAtlassianResources,mcp__<server>__lookupJiraAccountId,mcp__<server>__getJiraUser,mcp__<server>__searchJiraIssuesUsingJql,mcp__<server>__listJiraProjectIssueTypesMetadata,mcp__<server>__createJiraIssue,mcp__<server>__editJiraIssue,mcp__<server>__createJiraIssueLink,mcp__<server>__uploadAttachmentToJiraIssue,mcp__<server>__getContentFormatGuide
+```
+
+These are the names in Atlassian's v2 server (`https://mcp.atlassian.com/v2/mcp`). If they don't load, the server is probably on the retired v1 endpoint. Say so and stop.
+
+Pass the site setting as `cloudId` on every call. When it's empty, call `getAccessibleAtlassianResources` first and use the site if there's only one. With several, stop and say to set the Jira site setting.
+
+Then make these three calls in parallel:
+
+- The assignee's account ID and display name: `lookupJiraAccountId` for an email, `getJiraUser` for an account ID.
+- A duplicate search with `searchJiraIssuesUsingJql`: `project = <PROJECT> AND statusCategory != Done AND text ~ "<key terms>" ORDER BY created DESC`.
+- The project's issue types, with `listJiraProjectIssueTypesMetadata`.
+
+If an open ticket already covers the finding, don't file another. Go to step 9.
+
+## 3. Size it, and take a screenshot when one fits
+
+These two don't depend on each other, so send the estimator's Agent call in the same message as the screenshot's first call, and have both before step 4.
+
+**The estimate.** Launch the `cadgentic:estimator` agent with the Agent tool. Fill in this brief and add nothing else:
+
+```
+Size the work this finding calls for, in the git repo at <repo root>.
+
+Kind: <bug | enhancement>
+Where:
+<path:line, one per line>
+What's wrong and what the fix would do:
+<from the finding, in a few lines>
+
+Read the code at each location, and enough around it to see what a fix touches.
+
+Size it in Claude hours: the time the developer will log for the whole job with Claude Code doing the build. That covers planning, building, local checks, the pull request, deploying for review, QA, the developer's own review, deploying live, and the handoff. It is not how long writing the code by hand would take.
+
+Err low. The client weighs every hour, and plenty will balk at 2 for a small fix. Start at 0.5 hours, the smallest figure, and add time only for work you can name: each template, page type, or component the fix has to change, a third-party module or app to work around, content or settings to change in an admin, several flows to test. Most small fixes are 0.5-1 hour. 2 hours or more is a long session.
+
+Give a range in half-hour steps, low to high: 0.5-1, 1-1.5, 1-2, 2-3.
+
+Reply with exactly these three lines:
+
+ESTIMATE: <low>-<high>
+TAKES THE TIME: <one plain sentence for a client naming the parts that take the time, only when the high end is 2 or more; otherwise "none">
+BASIS: <one line: what the fix touches>
+```
+
+If it doesn't reply in that form, file the ticket without an estimate and say so.
+
+**The screenshot.** Take one only when the problem shows on a page anyone can open at a URL, without signing in, typing anything, or changing anything: a storefront page or a preview link. Skip it for an admin, a signed-in page, a state that takes setup (a cart with items in it), and anything that isn't visible on a page.
+
+- Use a browser tool the session has, in a new page or tab. Capture the part that shows the problem, at a mobile width when that's where it shows.
+- Save it in a temporary folder, and run the `cadgentic:optimize-image` skill on it before it goes anywhere.
+- If any of this fails, file without a screenshot and say so.
+
+## 4. Write it
+
+- **Writer setting set:** invoke the skill it names, asking for the title and description of a new Jira ticket for a project manager and a client.
+- **Empty:** invoke the `cadgentic:house-style` skill's **repo** type, for a Jira ticket.
+
+Pass the writer the finding, the related ticket's key, the estimate range with its `TAKES THE TIME` sentence, and whether a screenshot is attached and what it shows. Those are its only sources.
+
+The writer owns the words. This skill owns the shape, so ask for it and check what comes back:
+
+- `Title: <title>`, a blank line, then the description.
+- `[screenshot]` on a line of its own where the image belongs, when one is attached.
+- `Estimate: <range> hours` as the last line above the rule (`hour` when the high end is 1), followed by the `TAKES THE TIME` sentence when there is one.
+- A `---` line, then `Developer notes:` and the technical detail.
+
+## 5. Build the body
+
+The assignee is tagged at the top, and a mention needs HTML, so the description goes to Jira as HTML (`contentFormat: "html"`):
+
+1. `<p><span data-type="mention" data-user-id="<account ID>">@<Display Name></span></p>`
+2. The writer's description: each paragraph a `<p>`, lists as `<ul>` or `<ol>`, links as `<a href="...">`, backticks as `<code>`, and the `---` line as `<hr>`. Escape `&`, `<`, and `>` in the text.
+3. An empty paragraph, `<p></p>`, between a paragraph and a list that follows it. Jira draws a list tight under its paragraph otherwise.
+4. Leave out the `[screenshot]` line for now, and note where it was.
+5. The trailer, last: the attribution line Claude Code's instructions give for pull requests in this session, or `🤖 Generated with <a href="https://claude.com/claude-code">Claude Code</a>` if there isn't one. When the writer setting isn't empty and the voice label setting ("${user_config.voice_label}") isn't either, add a space and the label.
+
+## 6. File it
+
+**Create the ticket** with `createJiraIssue`:
+
+- `projectKey`: the related ticket's project
+- `issueType`: `Bug` for a bug, `Improvement` for an enhancement, and `Task` when the project doesn't have that type
+- `summary`: the title
+- `description`: the body from step 5, with `contentFormat: "html"`
+- `assignee`: the assignee's account ID
+- `labels`: the label setting
+
+If it's rejected with a `repairHint`, nothing was created: fix what it names and try again. If the outcome is unknown, like a timeout, search for the ticket before trying again, and never create a second copy. If it still fails, stop and report the error.
+
+## 7. Link it and add the screenshot
+
+Send these together: `createJiraIssueLink` to the related ticket with link type `Relates`, and when there's a screenshot, the first phase of `uploadAttachmentToJiraIssue` and `getContentFormatGuide` for `editJiraIssue`.
+
+Then run the command the upload returns, which gives a file ID and its collection. Rewrite the description with `editJiraIssue` and `contentFormat: "html"`, with the image where `[screenshot]` was, written the way the guide shows inline media. If that edit fails, attach the file with the upload's second phase instead.
+
+If the link or the screenshot fails, the ticket stands. Say what failed.
+
+## 8. Report
+
+Return the ticket's link (`https://<site>/browse/<KEY>`), the estimate, and anything that failed or was skipped.
+
+## 9. A duplicate
+
+Return the existing ticket's link and say it was already filed. Don't comment on it.

@@ -1,6 +1,6 @@
 ---
 name: house-style
-description: Write a commit message, pull request, PR comment, issue, README, or other repo doc in cadgentic's plain house style. Called by cadgentic's commit, pull-request, issue, and update-docs skills when no voice skill is set. Returns the text; never commits, posts, or files anything itself.
+description: Write a commit message, pull request, PR comment, issue, Jira ticket, README, or other repo doc in cadgentic's plain house style. Called by cadgentic's commit, pull-request, issue, ticket, and update-docs skills when no voice skill is set. Returns the text; never commits, posts, or files anything itself.
 user-invocable: false
 ---
 
@@ -11,7 +11,7 @@ Plain, specific, professional writing for the places a repo keeps text: commits,
 ## Types
 
 - **commit:** a git commit message. Read [references/commit.md](references/commit.md).
-- **repo:** Markdown for a repository: a pull request or a comment on one, an issue, a README, or another doc people read (`CONTRIBUTING.md`, a `docs/` page). Read [references/commit.md](references/commit.md), then [references/repo.md](references/repo.md). Repo builds on the commit rules for subjects, bodies, and lists.
+- **repo:** Markdown for a repository: a pull request or a comment on one, an issue, a Jira ticket for a work project, a README, or another doc people read (`CONTRIBUTING.md`, a `docs/` page). Read [references/commit.md](references/commit.md), then [references/repo.md](references/repo.md). Repo builds on the commit rules for subjects, bodies, and lists.
 
 A `CLAUDE.md`, `AGENTS.md`, skill file, or other file only an agent reads isn't either type. Write those plainly without this skill.
 

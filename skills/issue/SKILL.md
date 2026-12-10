@@ -8,7 +8,7 @@ argument-hint: [what's broken or what to request] [owner/repo]
 
 File a GitHub issue with `gh`. Like the `cadgentic:pull-request` skill, this one files without stopping for review, and the user reviews the issue on GitHub. An issue often lands on someone else's project and is public the moment it's created, so the target repo and the duplicate check come first.
 
-This skill files GitHub issues only. For another tracker, say so and stop.
+This skill files GitHub issues only. A Jira ticket for a work project goes through the `cadgentic:ticket` skill. For any other tracker, say so and stop.
 
 ## Pick the target repo
 
