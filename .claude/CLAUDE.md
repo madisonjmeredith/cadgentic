@@ -1,4 +1,4 @@
-# cadgentic
+# Cadgentic
 
 A Claude Code plugin. This repo is both the marketplace (`.claude-plugin/marketplace.json`, source `./`) and the plugin.
 

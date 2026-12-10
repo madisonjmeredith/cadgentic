@@ -1,6 +1,6 @@
 ---
 name: update-docs
-description: Bring a repo's CLAUDE.md, README, and other docs up to date with a fresh subagent. By default it checks one change and fixes what the change made wrong (cadgentic's pull-request skill runs it before every push). /cadgentic:update-docs audit checks every claim in the docs against the code, fixes code comments the code has moved past, and proposes splitting a CLAUDE.md past 200 lines into path-scoped .claude/rules/ files. For a repo with no CLAUDE.md, run /init first.
+description: Bring a repo's CLAUDE.md, README, and other docs up to date with a fresh subagent. By default it checks one change and fixes what the change made wrong (Cadgentic's pull-request skill runs it before every push). /cadgentic:update-docs audit checks every claim in the docs against the code, fixes code comments the code has moved past, and proposes splitting a CLAUDE.md past 200 lines into path-scoped .claude/rules/ files. For a repo with no CLAUDE.md, run /init first.
 ---
 
 # Update docs

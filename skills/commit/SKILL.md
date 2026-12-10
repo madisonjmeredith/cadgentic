@@ -1,6 +1,6 @@
 ---
 name: commit
-description: Make every git commit through this skill. Runs a simplify pass when the diff warrants one and a comment-pruning pass on every commit, writes the message in cadgentic's house style (or the user's own voice skill), and adds the co-author trailer. On work projects it adds the ticket prefix and hands off to pull-request. /cadgentic:commit mine for the user's own solo work.
+description: Make every git commit through this skill. Runs a simplify pass when the diff warrants one and a comment-pruning pass on every commit, writes the message in Cadgentic's house style (or the user's own voice skill), and adds the co-author trailer. On work projects it adds the ticket prefix and hands off to pull-request. /cadgentic:commit mine for the user's own solo work.
 ---
 
 # Commit
@@ -65,7 +65,7 @@ EOF
 )"
 ```
 
-**Keep the `CLAUDE_SKILL=commit` prefix on every commit this skill makes.** cadgentic's hook blocks any raw `git commit` without it and sends Claude here instead. The prefix only sets an environment variable for git; it never enters the commit.
+**Keep the `CLAUDE_SKILL=commit` prefix on every commit this skill makes.** Cadgentic's hook blocks any raw `git commit` without it and sends Claude here instead. The prefix only sets an environment variable for git; it never enters the commit.
 
 **One invocation of this skill authorizes exactly one commit.** The hook also requires that this skill was invoked more recently than the repo's current HEAD, so the prefix alone won't carry a second commit. That's deliberate: the simplify gate is a judgment about this diff, and reusing an earlier invocation would silently apply an earlier diff's verdict. When the user asks for several commits, invoke this skill once per commit. If a commit is denied as stale, invoke the skill again rather than working around it.
 

@@ -1,6 +1,6 @@
-# cadgentic
+# Cadgentic
 
-cadgentic is a Claude Code plugin of git workflow skills. It writes commits, pull requests, and issues to one house style, keeps a repo's docs in step with each change, and optimizes SVGs and images before they go anywhere. A hook keeps Claude from going around the skills.
+Cadgentic is a Claude Code plugin of git workflow skills. It writes commits, pull requests, and issues to one house style, keeps a repo's docs in step with each change, and optimizes SVGs and images before they go anywhere. A hook keeps Claude from going around the skills.
 
 ## Requirements
 
@@ -50,7 +50,7 @@ Change these with `/plugin configure cadgentic@cadgentic`, or with Configure opt
 
 | Setting | Default | What it does |
 |---|---|---|
-| Voice skill (`voice_skill`) | empty | A skill that writes commit messages, pull requests, and issues in your own voice. Empty uses cadgentic's house style. |
+| Voice skill (`voice_skill`) | empty | A skill that writes commit messages, pull requests, and issues in your own voice. Empty uses Cadgentic's house style. |
 | Voice label (`voice_label`) | empty | Ends the Claude Code line on pull requests, issues, and Jira tickets your voice skills wrote, as in "in Sam's voice." |
 | Work email domain (`work_email_domain`) | empty | Makes a repo a work project when its git `user.email` is at this domain. Empty treats every repo as personal. |
 | Ticket pattern (`ticket_pattern`) | empty | A regular expression for ticket keys in work branch names, such as `[A-Z][A-Z0-9]+-[0-9]+`. A match prefixes commit subjects and pull request titles as `[KEY]`. |
@@ -61,14 +61,14 @@ Change these with `/plugin configure cadgentic@cadgentic`, or with Configure opt
 | Jira site (`jira_site`) | empty | Your Jira site, such as `example.atlassian.net`. Empty uses the only site your account can reach. |
 | Jira assignee (`jira_assignee`) | empty | The account ID or email of whoever reviews tickets for findings on work projects, such as a project manager. Each ticket is assigned to them and tags them, apart from findings that only affect developers, which go to you. Empty sends work-project findings to GitHub like any other. |
 | Jira label (`jira_label`) | `found-by-claude` | The label on every ticket filed for a finding. |
-| Jira voice skill (`jira_voice_skill`) | empty | A skill that writes a Jira ticket's title and description in your own voice. Empty uses cadgentic's house style. |
+| Jira voice skill (`jira_voice_skill`) | empty | A skill that writes a Jira ticket's title and description in your own voice. Empty uses Cadgentic's house style. |
 | Enforce the skills (`enforce_skills`) | on | Turns the hook on or off. |
 
 A work project also pushes and opens a pull request once a commit's work is validated, without stopping to ask.
 
 ## Getting an email for each ticket
 
-cadgentic creates Jira tickets as your own Atlassian account. Jira doesn't email you about your own actions, including a ticket that mentions you. A Jira automation rule can send the email instead because automation does the sending and not your account:
+Cadgentic creates Jira tickets as your own Atlassian account. Jira doesn't email you about your own actions, including a ticket that mentions you. A Jira automation rule can send the email instead because automation does the sending and not your account:
 
 1. Use the "Work item created" trigger.
 2. Add a JQL condition: `labels = found-by-claude`, with your own label if you changed it.

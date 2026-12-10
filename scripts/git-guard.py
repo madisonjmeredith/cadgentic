@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""PreToolUse guard that keeps commits, pull requests, and issues going through cadgentic's skills."""
+"""PreToolUse guard that keeps commits, pull requests, and issues going through Cadgentic's skills."""
 import functools
 import json
 import os
@@ -252,7 +252,7 @@ PR_SKILL = use_skill("A raw `gh pr create` is blocked on work projects", "pull-r
 BITBUCKET_PR_SKILL = use_skill("Creating a Bitbucket pull request directly is blocked", "pull-request", "pull request",
                                PR_DOES)
 
-BITBUCKET_MERGE_MSG = """Merging or approving a pull request is blocked: cadgentic leaves every pull request open for a person to review and merge. Don't look for another way to do it; tell the user it's ready instead."""
+BITBUCKET_MERGE_MSG = """Merging or approving a pull request is blocked: Cadgentic leaves every pull request open for a person to review and merge. Don't look for another way to do it; tell the user it's ready instead."""
 
 ISSUE_SKILL = use_skill("A raw `gh issue create` is blocked", "issue", "issue",
                         "confirms the target repo, checks for duplicates, follows the repo's template and labels, "

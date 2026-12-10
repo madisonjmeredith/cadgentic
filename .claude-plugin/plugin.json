@@ -1,6 +1,7 @@
 {
   "name": "cadgentic",
-  "version": "0.4.0",
+  "displayName": "Cadgentic",
+  "version": "0.4.1",
   "description": "Git workflow skills for Claude Code: commits, pull requests, issues, Jira tickets and docs passes written to one house style, a hook that keeps them in use, and SVG and image optimization.",
   "author": {
     "name": "Madison Meredith",
@@ -24,7 +25,7 @@
     "voice_skill": {
       "type": "string",
       "title": "Voice skill",
-      "description": "A skill that writes commit messages, pull requests and issues in your own voice. Leave empty to use cadgentic's house style.",
+      "description": "A skill that writes commit messages, pull requests and issues in your own voice. Leave empty to use Cadgentic's house style.",
       "default": ""
     },
     "voice_label": {
@@ -90,13 +91,13 @@
     "jira_voice_skill": {
       "type": "string",
       "title": "Jira voice skill",
-      "description": "A skill that writes a Jira ticket's title and description in your own voice. Leave empty to use cadgentic's house style.",
+      "description": "A skill that writes a Jira ticket's title and description in your own voice. Leave empty to use Cadgentic's house style.",
       "default": ""
     },
     "enforce_skills": {
       "type": "boolean",
       "title": "Enforce the skills",
-      "description": "Run the hook that sends commits, issues and pull requests through cadgentic's skills (gh pull requests on work projects only), keeps work-project commits off protected branches, and blocks Bitbucket merges and approvals.",
+      "description": "Run the hook that sends commits, issues and pull requests through Cadgentic's skills (gh pull requests on work projects only), keeps work-project commits off protected branches, and blocks Bitbucket merges and approvals.",
       "default": true
     }
   }

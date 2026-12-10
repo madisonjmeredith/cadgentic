@@ -1,6 +1,6 @@
 ---
 name: issue
-description: File a GitHub issue (a bug report or feature request) with gh, in cadgentic's house style or the user's voice skill. Confirms the target repo, checks for duplicates, follows the repo's template and labels, and files without a review pause.
+description: File a GitHub issue (a bug report or feature request) with gh, in Cadgentic's house style or the user's voice skill. Confirms the target repo, checks for duplicates, follows the repo's template and labels, and files without a review pause.
 argument-hint: [what's broken or what to request] [owner/repo]
 ---
 
@@ -84,7 +84,7 @@ EOF
 )"
 ```
 
-**Keep the `CLAUDE_SKILL=issue` prefix on `gh issue create`.** cadgentic's hook blocks a `gh issue create` without it and sends Claude here instead. The prefix only sets an environment variable for `gh`; it never enters the issue.
+**Keep the `CLAUDE_SKILL=issue` prefix on `gh issue create`.** Cadgentic's hook blocks a `gh issue create` without it and sends Claude here instead. The prefix only sets an environment variable for `gh`; it never enters the issue.
 
 - **Don't assign anyone** unless the user asks. On their own repo they may want `--assignee @me`.
 - **Don't add it to a project or milestone** unless they ask.

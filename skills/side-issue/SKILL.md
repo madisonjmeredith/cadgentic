@@ -1,6 +1,6 @@
 ---
 name: side-issue
-description: Hand a bug or enhancement found mid-task, outside the current work, to a fresh background subagent that decides whether it deserves a GitHub issue (or, on a work project set up for Jira, a Jira ticket) and files it with cadgentic's issue or ticket skill if so. Use it without being asked as soon as you find one. A fix close enough to share the branch gets its own commit there instead.
+description: Hand a bug or enhancement found mid-task, outside the current work, to a fresh background subagent that decides whether it deserves a GitHub issue (or, on a work project set up for Jira, a Jira ticket) and files it with Cadgentic's issue or ticket skill if so. Use it without being asked as soon as you find one. A fix close enough to share the branch gets its own commit there instead.
 user-invocable: false
 ---
 

@@ -1,6 +1,6 @@
 ---
 name: resolve
-description: Resolve a GitHub issue (a bug report or a feature request) by planning it in plan mode, then, once the plan is approved, building it and opening a pull request that closes the issue. Use when the user asks to work on, fix, resolve, or plan an issue, not just to read one. Takes 123, #123, owner/repo#123, or an issue URL. New issues go through cadgentic's issue skill.
+description: Resolve a GitHub issue (a bug report or a feature request) by planning it in plan mode, then, once the plan is approved, building it and opening a pull request that closes the issue. Use when the user asks to work on, fix, resolve, or plan an issue, not just to read one. Takes 123, #123, owner/repo#123, or an issue URL. New issues go through Cadgentic's issue skill.
 argument-hint: <#123, owner/repo#123, or issue URL>
 ---
 

@@ -1,6 +1,6 @@
 ---
 name: pull-request
-description: Open a pull request on GitHub or Bitbucket (any other host stops), with an imperative title, a why-not-what Summary, and a Test plan in cadgentic's house style or the user's voice skill. Runs a docs pass before every push. On work projects it adds the ticket prefix and the reviewer. Never merges.
+description: Open a pull request on GitHub or Bitbucket (any other host stops), with an imperative title, a why-not-what Summary, and a Test plan in Cadgentic's house style or the user's voice skill. Runs a docs pass before every push. On work projects it adds the ticket prefix and the reviewer. Never merges.
 ---
 
 # Pull request
@@ -107,7 +107,7 @@ EOF
 )"
 ```
 
-**Keep the `CLAUDE_SKILL=pull-request` prefix.** On work projects cadgentic's hook blocks a raw `gh pr create` without it and sends Claude here instead. The prefix only sets an environment variable for `gh`; it never enters the PR.
+**Keep the `CLAUDE_SKILL=pull-request` prefix.** On work projects Cadgentic's hook blocks a raw `gh pr create` without it and sends Claude here instead. The prefix only sets an environment variable for `gh`; it never enters the PR.
 
 Add `--reviewer` on work projects as [Reviewer](#reviewer) says. Return the PR URL when done.
 
@@ -132,7 +132,7 @@ If none of them load, stop and tell the user the Bitbucket server isn't connecte
    - Leave `closeSourceBranch` and `draft` at their defaults.
 3. Return the PR's URL: `links.html.href` in the response, or the URL form in [Check for an open PR](#check-for-an-open-pr) built from the `id`.
 
-cadgentic's hook blocks `createBitbucketRepoPullRequest` in a session that hasn't invoked this skill, and blocks the merge and approve tools in every session. Nothing needs adding to the call.
+Cadgentic's hook blocks `createBitbucketRepoPullRequest` in a session that hasn't invoked this skill, and blocks the merge and approve tools in every session. Nothing needs adding to the call.
 
 ## Side issues
 
