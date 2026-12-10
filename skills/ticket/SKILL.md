@@ -1,6 +1,6 @@
 ---
 name: ticket
-description: File a Jira ticket for a bug or enhancement found outside the current work on a work project, written for a project manager and client to sign off on. Sizes it in Claude hours with a Sonnet estimator, adds a screenshot when the problem shows at a public URL, then assigns it, tags the assignee, and links it to the branch's ticket. The side-issue skill calls it on work projects. Run it directly to file a finding yourself.
+description: File a Jira ticket for a bug or enhancement found outside the current work on a work project, written for a project manager and client to sign off on. Sizes it in Claude hours with a Sonnet estimator, adds a screenshot when the problem shows at a public URL, then assigns it, tags the assignee, and links it to the branch's ticket. A finding that only affects developers is assigned to the developer instead. The side-issue skill calls it on work projects. Run it directly to file a finding yourself.
 argument-hint: [the finding] [ABC-123]
 ---
 
@@ -9,6 +9,8 @@ argument-hint: [the finding] [ABC-123]
 On a work project, a finding outside the current work becomes a Jira ticket for the project manager, not a GitHub issue. They read it first, then send the client the part above the rule so the client can approve the hours. So the top half is written for people who aren't developers and makes the case for the work. The technical detail goes below a horizontal rule for whoever builds it.
 
 This skill files without a review pause. The assignee reviews the ticket in Jira before anyone else sees it.
+
+A finding that only affects developers is the exception. It's assigned to the developer running this skill, with no tag, and they decide whether it goes to the project manager.
 
 ## Settings
 
@@ -25,6 +27,7 @@ If the assignee setting is empty, say Jira filing isn't set up and stop.
 
 - **The finding:** bug or enhancement, each location as `path:line`, what was run and seen, what was only read in the code, and anything the user said. Take it from the request. A `cadgentic:side-issue` brief carries all of it.
 - **The related ticket:** the key passed in, or else the first match of the ticket pattern setting in the current branch name (`git branch --show-current`). The new ticket goes in that ticket's project and links back to it. If the pattern is empty or nothing matches, ask the user which ticket the work relates to. A caller running in the background can't ask, so it has to pass the key.
+- **Who it's for:** the developer when the cost of leaving it falls only on developers: build tooling, local setup, scripts, tests, code structure, logging only developers read. Nothing a customer, the client's staff, search engines, or assistive tech would ever notice, and no change to how the site behaves or performs. Anything else is for the assignee, and so is anything in between.
 - **A security vulnerability** never goes in a ticket. Tell the user and stop.
 
 ## 2. Load the tools and look things up
@@ -32,7 +35,7 @@ If the assignee setting is empty, say Jira filing isn't set up and stop.
 The tools are named `mcp__<server>__<tool>`, with the Jira MCP server setting (or the Bitbucket one) as `<server>`. They're usually deferred, so load them in one `ToolSearch` call:
 
 ```
-select:mcp__<server>__getAccessibleAtlassianResources,mcp__<server>__lookupJiraAccountId,mcp__<server>__getJiraUser,mcp__<server>__searchJiraIssuesUsingJql,mcp__<server>__listJiraProjectIssueTypesMetadata,mcp__<server>__createJiraIssue,mcp__<server>__editJiraIssue,mcp__<server>__createJiraIssueLink,mcp__<server>__uploadAttachmentToJiraIssue,mcp__<server>__getContentFormatGuide
+select:mcp__<server>__getAccessibleAtlassianResources,mcp__<server>__atlassianUserInfo,mcp__<server>__lookupJiraAccountId,mcp__<server>__getJiraUser,mcp__<server>__searchJiraIssuesUsingJql,mcp__<server>__listJiraProjectIssueTypesMetadata,mcp__<server>__createJiraIssue,mcp__<server>__editJiraIssue,mcp__<server>__createJiraIssueLink,mcp__<server>__uploadAttachmentToJiraIssue,mcp__<server>__getContentFormatGuide
 ```
 
 These are the names in Atlassian's v2 server (`https://mcp.atlassian.com/v2/mcp`). If they don't load, the server is probably on the retired v1 endpoint. Say so and stop.
@@ -41,7 +44,7 @@ Pass the site setting as `cloudId` on every call. When it's empty, call `getAcce
 
 Then make these three calls in parallel:
 
-- The assignee's account ID and display name: `lookupJiraAccountId` for an email, `getJiraUser` for an account ID.
+- Who gets it: for the assignee, their account ID and display name from `lookupJiraAccountId` for an email or `getJiraUser` for an account ID. For the developer, their account ID from `atlassianUserInfo`.
 - A duplicate search with `searchJiraIssuesUsingJql`: `project = <PROJECT> AND statusCategory != Done AND text ~ "<key terms>" ORDER BY created DESC`.
 - The project's issue types, with `listJiraProjectIssueTypesMetadata`.
 
@@ -103,7 +106,7 @@ The writer owns the words. This skill owns the shape, so ask for it and check wh
 
 The assignee is tagged at the top, and a mention needs HTML, so the description goes to Jira as HTML (`contentFormat: "html"`):
 
-1. `<p><span data-type="mention" data-user-id="<account ID>">@<Display Name></span></p>`
+1. `<p><span data-type="mention" data-user-id="<account ID>">@<Display Name></span></p>`, left out when the ticket is for the developer
 2. The writer's description: each paragraph a `<p>`, lists as `<ul>` or `<ol>`, links as `<a href="...">`, backticks as `<code>`, and the `---` line as `<hr>`. Escape `&`, `<`, and `>` in the text.
 3. An empty paragraph, `<p></p>`, between a paragraph and a list that follows it. Jira draws a list tight under its paragraph otherwise.
 4. Leave out the `[screenshot]` line for now, and note where it was.
@@ -117,7 +120,7 @@ The assignee is tagged at the top, and a mention needs HTML, so the description 
 - `issueType`: `Bug` for a bug, `Improvement` for an enhancement, and `Task` when the project doesn't have that type
 - `summary`: the title
 - `description`: the body from step 5, with `contentFormat: "html"`
-- `assignee`: the assignee's account ID
+- `assignee`: the account ID of whoever gets it
 - `labels`: the label setting
 
 If it's rejected with a `repairHint`, nothing was created: fix what it names and try again. If the outcome is unknown, like a timeout, search for the ticket before trying again, and never create a second copy. If it still fails, stop and report the error.
@@ -132,7 +135,7 @@ If the link or the screenshot fails, the ticket stands. Say what failed.
 
 ## 8. Report
 
-Return the ticket's link (`https://<site>/browse/<KEY>`), the estimate, and anything that failed or was skipped.
+Return the ticket's link (`https://<site>/browse/<KEY>`), who it went to, the estimate, and anything that failed or was skipped.
 
 ## 9. A duplicate
 

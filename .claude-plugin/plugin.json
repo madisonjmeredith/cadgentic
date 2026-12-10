@@ -78,7 +78,7 @@
     "jira_assignee": {
       "type": "string",
       "title": "Jira assignee",
-      "description": "The Jira account ID or email of the person who reviews tickets for findings on work projects, such as a project manager. Each ticket is assigned to them and tags them. Leave empty to send work-project findings to GitHub like any other.",
+      "description": "The Jira account ID or email of the person who reviews tickets for findings on work projects, such as a project manager. Each ticket is assigned to them and tags them, apart from findings that only affect developers, which are assigned to you. Leave empty to send work-project findings to GitHub like any other.",
       "default": ""
     },
     "jira_label": {

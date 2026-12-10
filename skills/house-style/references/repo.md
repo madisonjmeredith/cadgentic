@@ -46,7 +46,7 @@ This drafts the text only. The `cadgentic:issue` skill owns the target repo, the
 
 This drafts the text only. The `cadgentic:ticket` skill owns the project, the duplicate check, the estimate, the screenshot, the tag, the trailer, and filing it, and it sets the shape the text comes back in.
 
-The readers are a project manager and a client, not developers. The manager reads the ticket first and sends the client the part above the rule, so the client can approve the hours.
+The readers are a project manager and a client, not developers. The manager reads the ticket first and sends the client the part above the rule, so the client can approve the hours. A ticket that only affects developers goes to the developer first, but it's written the same way, ready to pass on.
 
 - **Title:** a subject's limits, naming what's wrong or what would improve the way a customer or the client would see it.
 - **Above the rule:** what happens now, from the side of whoever it affects, then why it's worth fixing (who it affects, what it costs them, what happens if it's left), then the fix in plain terms. No file paths, code, or jargon. A list helps when there are several reasons.
