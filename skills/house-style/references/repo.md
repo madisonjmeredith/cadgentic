@@ -53,6 +53,7 @@ The readers are a project manager and a client, not developers. The manager read
 - **Make the case with specifics from the evidence, not adjectives.** Invent nothing holds in full: no traffic, revenue, conversion, or counts of people affected unless they were measured. A general fact is fine framed as general, never as a measurement of this site.
 - **Below the rule:** the developer notes, held to the issue rules above: the locations, only steps that were actually run, what was only read in the code, and a suspected cause labeled as one.
 - **No headings, greeting, or sign-off,** and no line saying who found it or which ticket it came from. The tag and the link already say so.
+- **A comment on a ticket that already covers the finding** names the ticket whose work it turned up in again, by key, then adds only what the ticket doesn't already say: plain language first, then any new locations or steps, held to the issue rules. No title, estimate, or rule, and don't restate the ticket.
 
 ## READMEs and other docs
 

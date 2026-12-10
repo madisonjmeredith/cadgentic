@@ -35,7 +35,7 @@ If the assignee setting is empty, say Jira filing isn't set up and stop.
 The tools are named `mcp__<server>__<tool>`, with the Jira MCP server setting (or the Bitbucket one) as `<server>`. They're usually deferred, so load them in one `ToolSearch` call:
 
 ```
-select:mcp__<server>__getAccessibleAtlassianResources,mcp__<server>__atlassianUserInfo,mcp__<server>__lookupJiraAccountId,mcp__<server>__getJiraUser,mcp__<server>__searchJiraIssuesUsingJql,mcp__<server>__listJiraProjectIssueTypesMetadata,mcp__<server>__createJiraIssue,mcp__<server>__editJiraIssue,mcp__<server>__createJiraIssueLink,mcp__<server>__uploadAttachmentToJiraIssue,mcp__<server>__getContentFormatGuide
+select:mcp__<server>__getAccessibleAtlassianResources,mcp__<server>__atlassianUserInfo,mcp__<server>__lookupJiraAccountId,mcp__<server>__getJiraUser,mcp__<server>__searchJiraIssuesUsingJql,mcp__<server>__getJiraIssue,mcp__<server>__addOrEditJiraIssueComment,mcp__<server>__listJiraProjectIssueTypesMetadata,mcp__<server>__createJiraIssue,mcp__<server>__editJiraIssue,mcp__<server>__createJiraIssueLink,mcp__<server>__uploadAttachmentToJiraIssue,mcp__<server>__getContentFormatGuide
 ```
 
 These are the names in Atlassian's v2 server (`https://mcp.atlassian.com/v2/mcp`). If they don't load, the server is probably on the retired v1 endpoint. Say so and stop.
@@ -45,10 +45,15 @@ Pass the site setting as `cloudId` on every call. When it's empty, call `getAcce
 Then make these three calls in parallel:
 
 - Who gets it: for the assignee, their account ID and display name from `lookupJiraAccountId` for an email or `getJiraUser` for an account ID. For the developer, their account ID from `atlassianUserInfo`.
-- A duplicate search with `searchJiraIssuesUsingJql`: `project = <PROJECT> AND statusCategory != Done AND text ~ "<key terms>" ORDER BY created DESC`.
+- A duplicate search with `searchJiraIssuesUsingJql`: `project = <PROJECT> AND text ~ "<key terms>" ORDER BY created DESC`, with `fields: ["summary", "status", "resolution"]`, `view: "full"`, and `maxResults: 20`. The other views drop the resolution. Keep status and resolution names out of the JQL: they differ by site, and a name the site doesn't have fails the whole query.
 - The project's issue types, with `listJiraProjectIssueTypesMetadata`.
 
-If an open ticket already covers the finding, don't file another. Go to step 9.
+When a result looks like it covers the finding, read its description with `getJiraIssue` to be sure. Then:
+
+- **An open ticket covers it** (its status category isn't Done): don't file another. Go to step 9.
+- **A declined ticket covers it:** closed with a resolution or status that says the work won't happen, such as Won't Do, Won't Fix, Declined, Rejected, or Canceled. Don't file it again. Go to step 10.
+
+A ticket closed because the work was done doesn't count.
 
 ## 3. Size it, and take a screenshot when one fits
 
@@ -137,6 +142,15 @@ If the link or the screenshot fails, the ticket stands. Say what failed.
 
 Return the ticket's link (`https://<site>/browse/<KEY>`), who it went to, the estimate, and anything that failed or was skipped.
 
-## 9. A duplicate
+## 9. An open duplicate
 
-Return the existing ticket's link and say it was already filed. Don't comment on it.
+Add the finding to that ticket as a comment, without a review pause:
+
+1. Ask the writer the way step 4 does, but for a comment adding the finding to a Jira ticket that already covers it. Its sources are the finding, the related ticket's key, and the existing ticket's summary and description. Skip the estimate and the screenshot. What comes back is the comment alone, with no title, estimate line, or `[screenshot]`.
+2. Build the body the way step 5 does, without the mention.
+3. Post it with `addOrEditJiraIssueComment` and `contentFormat: "html"`. If the outcome is unknown, like a timeout, don't post it again. Say so.
+4. Return the comment's link (`https://<site>/browse/<KEY>?focusedCommentId=<commentId>`).
+
+## 10. A declined duplicate
+
+Return the existing ticket's link and say it was declined before. Don't comment on it or reopen it.

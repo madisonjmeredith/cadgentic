@@ -62,7 +62,7 @@ Then reply with exactly one line:
 
 FILED <issue or ticket url>
 COMMENTED <comment url>
-DUPLICATE <existing ticket url>
+DUPLICATE <declined ticket url>
 NOT FILED: <the reason, in one sentence>
 SECURITY: <what it is, in one sentence>
 ```
@@ -71,6 +71,7 @@ SECURITY: <what it is, in one sentence>
 
 When it reports back, tell the user in one line:
 
-- **FILED, COMMENTED, or DUPLICATE:** the URL.
+- **FILED or COMMENTED:** the URL.
+- **DUPLICATE:** the URL, and that the same finding was declined before.
 - **NOT FILED:** the reason, so they can say "file it anyway." Don't refile it or argue with the call yourself. If they say to file it, run the `cadgentic:issue` skill, or `cadgentic:ticket` for a Jira target, directly with the same evidence.
 - **SECURITY:** what it is, and that it belongs in the project's private reporting channel (see its `SECURITY.md`), not a public issue.
