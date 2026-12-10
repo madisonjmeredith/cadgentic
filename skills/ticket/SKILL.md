@@ -105,7 +105,7 @@ The writer owns the words. This skill owns the shape, so ask for it and check wh
 - `Title: <title>`, a blank line, then the description.
 - `[screenshot]` on a line of its own where the image belongs, when one is attached.
 - `Estimate: <range> hours` as the last line above the rule (`hour` when the high end is 1), followed by the `TAKES THE TIME` sentence when there is one.
-- A `---` line, then `Developer notes:` and the technical detail.
+- A `---` line, then `Developer notes:` and the technical detail, with the fix after a `To fix it:` line.
 
 ## 5. Build the body
 
@@ -113,7 +113,7 @@ The assignee is tagged at the top, and a mention needs HTML, so the description 
 
 1. `<p><span data-type="mention" data-user-id="<account ID>">@<Display Name></span></p>`, left out when the ticket is for the developer
 2. The writer's description: each paragraph a `<p>`, lists as `<ul>` or `<ol>`, links as `<a href="...">`, backticks as `<code>`, and the `---` line as `<hr>`. Escape `&`, `<`, and `>` in the text.
-3. An empty paragraph, `<p></p>`, between a paragraph and a list that follows it. Jira draws a list tight under its paragraph otherwise.
+3. `Estimate: <range> hours` (without the sentence after it), `Developer notes:`, and `To fix it:` in `<strong>`.
 4. Leave out the `[screenshot]` line for now, and note where it was.
 5. The trailer, last: the attribution line Claude Code's instructions give for pull requests in this session, or `🤖 Generated with <a href="https://claude.com/claude-code">Claude Code</a>` if there isn't one. When the writer setting isn't empty and the voice label setting ("${user_config.voice_label}") isn't either, add a space and the label.
 
