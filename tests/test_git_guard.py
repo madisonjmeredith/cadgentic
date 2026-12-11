@@ -54,6 +54,7 @@ class GitGuardTest(unittest.TestCase):
         make_repo(cls.personal, "dev@personal.test", "main")
         make_repo(cls.work_main, "dev@example.test", "main")
         make_repo(cls.work_feature, "dev@example.test", "feature/ABC-123")
+        sh(cls.work_feature, "git", "branch", "main")
         os.makedirs(cls.outside)
         make_theme_repo(cls.theme, "main")
         make_theme_repo(cls.theme_feature, "feature/x")
@@ -162,6 +163,12 @@ class GitGuardTest(unittest.TestCase):
         self.assertDenied(self.bash(self.work_feature, f"{M}{G} -C {self.work_main} {CM} -m x", self.fresh), "protected")
         self.assertIsNone(self.bash(self.personal, f"{M}{G} {CM} -m x", self.fresh))
 
+    def test_protected_branches_after_a_checkout(self):
+        commit = f"{M}{G} {CM} -m x"
+        self.assertDenied(self.bash(self.work_feature, f"{G} switch main && {commit}", self.fresh), "protected branch main")
+        self.assertIsNone(self.bash(self.work_main, f"{G} checkout -b feature/ABC-124 && {commit}", self.fresh))
+        self.assertDenied(self.bash(self.work_main, f"{G} checkout README.md && {commit}", self.fresh), "protected")
+
     def test_protected_branch_settings(self):
         command = f"{M}{G} {CM} -m x"
         self.assertIsNone(self.bash(self.work_main, command, self.fresh, work_email_domain=None))
@@ -187,6 +194,7 @@ class GitGuardTest(unittest.TestCase):
         t = self.theme
         self.assertDenied(self.bash(t, f"{G} merge feature/x"), "cadgentic:theme-sync")
         self.assertDenied(self.bash(t, f"{G} checkout staging && {G} merge feature/x"), "Merging into staging")
+        self.assertDenied(self.bash(t, f"{G} checkout README.md && {G} merge feature/x"), "Merging into main")
         self.assertDenied(self.bash(self.theme_feature, f"{G} checkout main && {G} merge feature/x"), "Merging into main")
         self.assertDenied(self.bash(self.outside, f"{G} -C {t} merge feature/x"), "cadgentic:theme-sync")
         self.assertDenied(self.bash(t, f"{G} pull --rebase origin refs/heads/feature/x"), "Pulling feature/x into main")

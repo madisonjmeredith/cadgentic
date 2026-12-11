@@ -207,8 +207,9 @@ def git(path, *args):
 
 
 def current_branch(top, checked_out):
-    for target, branch in reversed(checked_out):
-        if git(target, "rev-parse", "--show-toplevel") == top:
+    for target, branch, created in reversed(checked_out):
+        if git(target, "rev-parse", "--show-toplevel") == top and (
+                created or git(top, "for-each-ref", "--count=1", f"refs/heads/{branch}", f"refs/remotes/*/{branch}")):
             return branch
     return git(top, "rev-parse", "--abbrev-ref", "HEAD")
 
@@ -294,13 +295,14 @@ ISSUE_SKILL = use_skill("A raw `gh issue create` is blocked", "issue", "issue",
                         "and files the issue")
 
 
-def check_commit(args, target, raw, transcript, reasons):
-    if git(target, "rev-parse", "--show-toplevel") is None:
+def check_commit(args, target, raw, transcript, checked_out, reasons):
+    top = git(target, "rev-parse", "--show-toplevel")
+    if top is None:
         return
 
     if is_work(target):
         protected = [b.strip() for b in option("protected_branches").split(",") if b.strip()]
-        branch = git(target, "rev-parse", "--abbrev-ref", "HEAD")
+        branch = current_branch(top, checked_out)
         if branch in protected:
             reasons.append(f"""Refusing to commit to the protected branch {branch} on a work project.
 
@@ -346,10 +348,10 @@ def record_checkout(args, target, checked_out):
         if a == "--":
             return
         if a in ("-b", "-B", "-c", "-C", "--orphan") and i + 1 < len(args):
-            checked_out.append((target, args[i + 1]))
+            checked_out.append((target, args[i + 1], True))
             return
         if not a.startswith("-"):
-            checked_out.append((target, a))
+            checked_out.append((target, a, False))
             return
 
 
@@ -359,7 +361,7 @@ def check_bash(command, cwd, transcript):
         if prog == "git":
             sub, rest, target = parse_git(args, here, variables)
             if sub == "commit":
-                check_commit(rest, target, command, transcript, reasons)
+                check_commit(rest, target, command, transcript, checked_out, reasons)
             elif sub in ("merge", "pull"):
                 check_into_deploy_branch(sub, rest, target, checked_out, reasons)
             elif sub in ("checkout", "switch"):
