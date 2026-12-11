@@ -1,6 +1,6 @@
 ---
 name: house-style
-description: Write a commit message, pull request, PR comment, issue, Jira ticket, README, or other repo doc in Cadgentic's plain house style. Called by Cadgentic's commit, pull-request, issue, ticket, and update-docs skills when no voice skill is set. Returns the text; never commits, posts, or files anything itself.
+description: Write a commit message, pull request, PR comment, issue, Jira ticket, README, or other repo doc in Cadgentic's plain house style. Called by Cadgentic's commit, pull-request, issue, ticket, and update-docs skills when no voice skill is set, and by qa for its pull request comment. Returns the text; never commits, posts, or files anything itself.
 user-invocable: false
 ---
 
