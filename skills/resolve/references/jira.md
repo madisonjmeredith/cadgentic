@@ -31,7 +31,7 @@ Before planning, check three things:
 
 ## Attachments
 
-For each entry in the ticket's `attachment` field, call `downloadJiraIssueAttachment` with its numeric `id` as `attachmentId`, and an `outputPath` in a folder of the scratchpad named for the key, since names like `image.png` repeat across tickets. Make the calls in parallel. Each returns a `downloadCommand` whose URL expires within minutes, so run it right away. Images in the description and comments are attachments too.
+Make a folder in the scratchpad named for the key, since names like `image.png` repeat across tickets, and `curl` won't create it. For each entry in the ticket's `attachment` field, call `downloadJiraIssueAttachment` with its numeric `id` as `attachmentId` and an absolute `outputPath` in that folder. Make the calls in parallel. Each returns a `downloadCommand` whose URL expires within minutes, so run it right away. Images in the description and comments are attachments too.
 
 ## Has work started
 
