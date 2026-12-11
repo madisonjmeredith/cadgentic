@@ -1,6 +1,6 @@
 # Cadgentic
 
-Cadgentic is a Claude Code plugin of git workflow skills. It writes commits, pull requests, and issues to one house style, keeps a repo's docs in step with each change, and optimizes SVGs and images before they go anywhere. A hook keeps Claude from going around the skills.
+Cadgentic is a Claude Code plugin of workflow skills. It writes commits, pull requests, and issues to one house style and keeps a repo's docs in step with each change. It also checks deployed work the way a reviewer would and optimizes SVGs and images before they go anywhere. A hook keeps Claude from going around the skills.
 
 ## Requirements
 
@@ -10,7 +10,8 @@ Cadgentic is a Claude Code plugin of git workflow skills. It writes commits, pul
 - Perl, for the comment and docs scripts
 - Node 20.9 or later with npm, for the SVG and image skills
 - An Atlassian MCP server with the Bitbucket tools, only for pull requests on Bitbucket
-- An Atlassian MCP server connected to `https://mcp.atlassian.com/v2/mcp`, only for Jira tickets on work projects
+- An Atlassian MCP server connected to `https://mcp.atlassian.com/v2/mcp`, only for Jira tickets on work projects and for checking a Jira ticket's work
+- The Chrome DevTools MCP server added as `chrome-devtools`, only for the qa skill. Claude in Chrome is its fallback but can't check mobile widths.
 
 ## Install
 
@@ -34,6 +35,7 @@ These you run, or ask Claude for:
 - `/cadgentic:issue` files a GitHub issue after checking for duplicates, following the repo's template.
 - `/cadgentic:ticket` files a Jira ticket for a bug or enhancement found outside the current work on a work project. It's written for a project manager and a client to sign off on, with plain language above a horizontal rule and developer notes below it. A Sonnet agent sizes it in Claude hours (the time you'd log with Claude Code doing the build) and errs low. A screenshot goes in when the problem shows on a public page. The ticket is assigned to the Jira assignee and tags them, unless only developers would ever notice the problem. Then it's assigned to you, untagged. It carries the Jira label and links back to the ticket in the branch name. If an open ticket already covers the finding, it comments there instead, and it doesn't refile a finding that was declined.
 - `/cadgentic:resolve 123` plans a fix for a GitHub issue in plan mode. Once you approve the plan, it builds the fix and opens a pull request that closes the issue.
+- `/cadgentic:qa` checks a change on the site it was deployed to for review. It takes a Jira key, a GitHub issue, or a pull request. With nothing, it uses the current branch. The URL to check comes from the arguments, the project's notes, or a GitHub deployment on the pull request's newest commit. If none of those has one, it asks. Nothing gets checked until the deploy has landed. A fresh Sonnet agent then checks each acceptance criterion and each changed page at desktop and mobile widths without seeing the code. Its verdict (Ready, Ready with gaps, or Not ready) goes on the pull request as a comment unless you add `no comment`. A problem that's also there without the change goes to `side-issue` instead of failing the check.
 - `/cadgentic:update-docs` checks a repo's CLAUDE.md, README, and other docs against the current change. `/cadgentic:update-docs audit` checks every claim in them against the code instead.
 - `/cadgentic:prune-comments` runs the comment pass on its own, for work that won't go through the commit skill.
 - `/cadgentic:optimize-svg` and `/cadgentic:optimize-image` optimize the SVGs or images in the working tree. Pass a base ref to cover a whole branch.
@@ -42,7 +44,7 @@ These Claude reaches for on its own:
 
 - `side-issue` hands a bug or enhancement found mid-task to a background agent that decides whether it deserves an issue and files it if so. On a work project with a Jira assignee set, that's a Jira ticket through `/cadgentic:ticket` instead of a GitHub issue. Whatever it files gets a comment on the branch's pull request, posted once the pull request is open.
 - `optimize-svg` and `optimize-image` run whenever an SVG or image Claude is handling goes into a repo, a CMS, or your hands.
-- `house-style` writes the words for the commit, pull request, issue, and docs skills.
+- `house-style` writes the words for the commit, pull request, issue, ticket, docs, and qa skills.
 
 ## Configuration
 
@@ -65,6 +67,10 @@ Change these with `/plugin configure cadgentic@cadgentic`, or with Configure opt
 | Enforce the skills (`enforce_skills`) | on | Turns the hook on or off. |
 
 A work project also pushes and opens a pull request once a commit's work is validated, without stopping to ask.
+
+## Checking a site behind a login
+
+The qa skill can sign in to a review site behind HTTP Basic Auth or a login of its own. It reads the credentials from the project's own notes, so put them in a file that isn't committed, like `CLAUDE.local.md`. They go in the checking agent's brief and nowhere else. The report and the pull request comment never include them.
 
 ## Getting an email for each ticket
 
@@ -91,5 +97,5 @@ Claude gets the reason and the skill to use instead. `git commit --amend`, `--fi
 
 Two decisions shape most of it:
 
-1. Three passes run in a fresh agent that sees the code and a short brief but never the conversation: pruning comments, checking docs against a change, and deciding whether a side issue is worth filing. The session that wrote a comment or noticed a bug is the worst judge of it, since every reason it found still feels essential.
+1. Four passes run in a fresh agent that never sees the conversation. Three of them read the code: pruning comments, checking docs against a change, and deciding whether a side issue is worth filing. The fourth checks deployed work from the pages alone and never sees the code. The session that wrote a comment, noticed a bug, or built a change is the worst judge of it. Every reason it found still feels essential. It also sees what it meant to build instead of what's on the page.
 2. Each commit needs its own run of the commit skill. The hook checks that `/cadgentic:commit` ran after HEAD was made, so a second commit needs a second run. The simplify pass is a judgment about one diff, and reusing an earlier run would carry over an earlier diff's verdict.
