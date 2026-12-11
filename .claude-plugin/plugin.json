@@ -1,6 +1,6 @@
 {
   "name": "cadgentic",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "description": "Workflow skills for Claude Code: commits, pull requests, issues, Jira tickets and docs passes written to one house style, deploys for review and QA of deployed work the way a reviewer checks it, approved Jira tickets deployed live, Shopify theme syncs before a merge, a hook that keeps them in use, and SVG and image optimization.",
   "author": {
     "name": "Madison Meredith",
@@ -147,7 +147,7 @@
     "enforce_skills": {
       "type": "boolean",
       "title": "Enforce the skills",
-      "description": "Run the hook that sends commits, issues and pull requests through Cadgentic's skills (gh pull requests on work projects only), keeps work-project commits off protected branches, sends merges into a Shopify theme's deploy branches through theme-sync, and blocks Bitbucket merges and approvals.",
+      "description": "Run the hook that sends commits, issues and pull requests through Cadgentic's skills (gh pull requests on work projects only), keeps work-project commits off protected branches, sends merges into a Shopify theme's deploy branches through theme-sync, and blocks pull request merges and approvals (gh ones on work projects only).",
       "default": true
     }
   }

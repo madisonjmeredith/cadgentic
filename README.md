@@ -312,7 +312,8 @@ The hook runs before every Bash command and every Bitbucket pull request tool. I
 - a `git commit` that doesn't come through `/cadgentic:commit`, including a second commit on one run of it
 - a `gh issue create` that doesn't come through `/cadgentic:issue`
 - on work projects, a `gh pr create` that doesn't come through `/cadgentic:pull-request`, and any commit to a protected branch
-- a Bitbucket pull request created without `/cadgentic:pull-request` in the session, and any Bitbucket merge or approval
+- a Bitbucket pull request created without `/cadgentic:pull-request` in the session
+- a pull request merge or approval: any Bitbucket one, and on work projects a `gh pr merge` or `gh pr review --approve`
 - on a Shopify theme repo, a `git merge` or `git pull` into a branch the deploy workflow deploys from, and any `gh pr merge`
 
 Claude gets the reason and the skill to use instead. `git commit --amend`, `--fixup`, and `--squash` pass. A commit skill of your own named `commit` counts too, as long as its `git commit` carries the `CLAUDE_SKILL=commit` prefix. To turn the hook off, set Enforce the skills to off.

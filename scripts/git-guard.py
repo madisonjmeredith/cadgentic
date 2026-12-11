@@ -191,6 +191,10 @@ def parse_gh(args):
     return group, (args[j] if j < len(args) else "")
 
 
+def approves(args):
+    return any(a in ("-a", "--approve") or a.startswith("--approve=") for a in args)
+
+
 def run(cwd, *argv, timeout=5):
     import subprocess
 
@@ -280,7 +284,7 @@ PR_SKILL = use_skill("A raw `gh pr create` is blocked on work projects", "pull-r
 BITBUCKET_PR_SKILL = use_skill("Creating a Bitbucket pull request directly is blocked", "pull-request", "pull request",
                                PR_DOES)
 
-BITBUCKET_MERGE_MSG = """Merging or approving a pull request is blocked: Cadgentic leaves every pull request open for a person to review and merge. Don't look for another way to do it; tell the user it's ready instead."""
+MERGE_MSG = """Merging or approving a pull request is blocked: Cadgentic leaves every pull request open for a person to review and merge. Don't look for another way to do it; tell the user it's ready instead."""
 
 THEME_SYNC_HOW = """Invoke the `cadgentic:theme-sync` skill instead (skill: "cadgentic:theme-sync", args: "<deploy-branch> --merge <branch>"). It pulls the theme the branch deploys to, commits what came down, then merges. It never pushes: read what it reports, then push.
 
@@ -374,6 +378,8 @@ def check_bash(command, cwd, transcript):
             reasons.append(PR_SKILL)
         elif group == "pr" and sub == "merge" and theme_repo(here):
             reasons.append(PR_MERGE_MSG)
+        elif group == "pr" and (sub == "merge" or (sub == "review" and approves(args))) and is_work(here):
+            reasons.append(MERGE_MSG)
     return list(dict.fromkeys(reasons))
 
 
@@ -384,7 +390,7 @@ def check(data):
         transcript = None
     bitbucket = BITBUCKET_PR.match(tool)
     if bitbucket and bitbucket.group(1) != "create":
-        return [BITBUCKET_MERGE_MSG]
+        return [MERGE_MSG]
     if bitbucket:
         return [] if transcript is None or last_skill_time(transcript, "pull-request") else [BITBUCKET_PR_SKILL]
     command = (data.get("tool_input") or {}).get("command") or ""

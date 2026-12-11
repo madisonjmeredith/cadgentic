@@ -210,6 +210,13 @@ class GitGuardTest(unittest.TestCase):
         self.assertIsNone(self.bash(self.personal, "gh pr merge 1"))
         self.assertIsNone(self.bash(self.theme, "gh pr view 1"))
 
+    def test_pull_request_merges_and_approvals_on_work_projects(self):
+        w = self.work_feature
+        for command in ("gh pr merge 1 --squash", "gh pr -R a/b review 1 --approve", "gh pr review 1 -a -b ok"):
+            self.assertDenied(self.bash(w, command), "Merging or approving")
+        self.assertIsNone(self.bash(w, "gh pr review 1 --comment -b x"))
+        self.assertIsNone(self.bash(self.personal, "gh pr review 1 --approve"))
+
     def test_bitbucket_pull_requests(self):
         create = {"tool_name": "mcp__bb__createBitbucketRepoPullRequest", "tool_input": {}, "cwd": self.outside}
         self.assertDenied(self.run_guard({**create, "transcript_path": self.none}), "cadgentic:pull-request")
