@@ -1,6 +1,6 @@
 # Cadgentic
 
-Cadgentic is a Claude Code plugin of workflow skills. It writes commits, pull requests, and issues to one house style and keeps a repo's docs in step with each change. It also checks deployed work the way a reviewer would and optimizes SVGs and images before they go anywhere. A hook keeps Claude from going around the skills.
+Cadgentic is a Claude Code plugin of workflow skills. It writes commits, pull requests, and issues to one house style and keeps a repo's docs in step with each change. It also checks deployed work the way a reviewer would, pulls a Shopify theme's editor changes into git before a merge, and optimizes SVGs and images before they go anywhere. A hook keeps Claude from going around the skills.
 
 ## Requirements
 
@@ -8,6 +8,7 @@ Cadgentic is a Claude Code plugin of workflow skills. It writes commits, pull re
 - git, and the GitHub CLI (`gh`) signed in, for pull requests and issues on GitHub
 - Python 3, for the hook
 - Perl, for the comment and docs scripts
+- jq and the Shopify CLI, only for the theme-sync skill, which also reads Deploy runs with `gh`
 - Node 20.9 or later with npm, for the SVG and image skills
 - An Atlassian MCP server with the Bitbucket tools, only for pull requests on Bitbucket
 - An Atlassian MCP server connected to `https://mcp.atlassian.com/v2/mcp`, only for Jira tickets on work projects and for checking a Jira ticket's work
@@ -36,6 +37,7 @@ These you run, or ask Claude for:
 - `/cadgentic:ticket` files a Jira ticket for a bug or enhancement found outside the current work on a work project. It's written for a project manager and a client to sign off on, with plain language above a horizontal rule and developer notes below it. A Sonnet agent sizes it in Claude hours (the time you'd log with Claude Code doing the build) and errs low. A screenshot goes in when the problem shows on a public page. The ticket is assigned to the Jira assignee and tags them, unless only developers would ever notice the problem. Then it's assigned to you, untagged. It carries the Jira label and links back to the ticket in the branch name. If an open ticket already covers the finding, it comments there instead, and it doesn't refile a finding that was declined.
 - `/cadgentic:resolve 123` plans a fix for a GitHub issue in plan mode. Once you approve the plan, it builds the fix and opens a pull request that closes the issue.
 - `/cadgentic:qa` checks a change on the site it was deployed to for review. It takes a Jira key, a GitHub issue, or a pull request. With nothing, it uses the current branch. The URL to check comes from the arguments or the project's notes. Without either, it looks in the repo: a Shopify pull request's preview theme, a deploy workflow, or a GitHub deployment on the pull request's newest commit. If none of those has one, it asks. Nothing gets checked until the deploy has landed. A fresh Sonnet agent then checks each acceptance criterion and each changed page at desktop and mobile widths without seeing the code. Its verdict (Ready, Ready with gaps, or Not ready) goes on the pull request as a comment unless you add `no comment`. A problem that's also there without the change goes to `side-issue` instead of failing the check.
+- `/cadgentic:theme-sync main` pulls the theme a Shopify deploy branch deploys to and commits what came down. Add `--merge <branch>` to merge a branch on top. It never pushes. See [Syncing a Shopify theme](#syncing-a-shopify-theme).
 - `/cadgentic:update-docs` checks a repo's CLAUDE.md, README, and other docs against the current change. `/cadgentic:update-docs audit` checks every claim in them against the code instead.
 - `/cadgentic:prune-comments` runs the comment pass on its own, for work that won't go through the commit skill.
 - `/cadgentic:optimize-svg` and `/cadgentic:optimize-image` optimize the SVGs or images in the working tree. Pass a base ref to cover a whole branch.
@@ -82,6 +84,41 @@ Cadgentic creates Jira tickets as your own Atlassian account. Jira doesn't email
 
 A rule that covers every project needs a Jira admin. A project admin can add one to a single project.
 
+## Syncing a Shopify theme
+
+A push to a Shopify theme repo's deploy branch writes the repo over the theme. Anything changed in the theme editor since the last deploy is lost unless it was pulled into git first.
+
+`/cadgentic:theme-sync <deploy-branch>` does the pulling. It checks out the branch, brings it up to date with origin, runs `shopify theme pull` against the theme that branch deploys to, and commits what came down as `Add latest changes from the <label> theme`. With `--merge <branch>` it then merges that branch on top as a merge commit. `--dry-run` runs the checks and changes nothing.
+
+It never pushes. A sync-only run marks its commit `[skip ci]` unless unpushed commits under it are unmarked, so pushing it starts no Deploy run. A `--merge` run marks nothing, so pushing it deploys.
+
+It refuses when:
+
+- the working tree has uncommitted changes
+- a Deploy run on the branch hasn't finished
+- a Deploy run failed after the last successful one, and the branch has theme commits that haven't deployed
+- the pull changes files outside the theme folders
+- the pull brings down a theme file that `.gitignore` matches, since the next deploy would delete it from the theme
+
+Undeployed commits that skipped their Deploy run keep the branch's version of their files through the pull. If the theme changed one of those files too, it refuses instead of dropping either change.
+
+It also has three read-only forms:
+
+- `target [<branch>]` prints what a push to the branch deploys to as JSON: live or a redesign environment, the store, the theme ID, whether it's published, and whether pull requests get a preview theme.
+- `branches` lists the branches the deploy workflow deploys from.
+- `is-deploy-branch <branch>` exits 0 when the branch is one of them.
+
+### What it expects of a repo
+
+It works out where a push deploys from files in the repo, mirroring the deploy workflow it was written for. A repo has to be shaped like this:
+
+- `shopify.theme.toml` and `.github/workflows/deploy.yml` sit at the root. A repo without both isn't a theme repo to the skill or to the hook.
+- The deploy branches are the `branches` under `on: push:` in `deploy.yml`.
+- `[environments.redesign]` and `[environments.redesign-<name>]` blocks in `shopify.theme.toml` win over `[environments.default]`. Each needs a `store` and a `theme`, and `allow-live = true` marks its theme as published. With no redesign block, a push deploys to the live theme on the default environment's store.
+- An `environments:` input on the deploy job narrows which redesign blocks apply. It can be a comma-separated list of names or a branch map like `${{ fromJSON('{"main":"redesign"}')[github.ref_name] }}`, and any other expression makes it refuse. If more than one block is left, it refuses and leaves the sync to you.
+- Pull request previews come from the `branches` under `on: pull_request:` in `.github/workflows/preview-theme.yml`.
+- Theme files live in `assets`, `blocks`, `config`, `layout`, `locales`, `sections`, `snippets`, and `templates`, and a sync commits only those folders.
+
 ## The hook
 
 The hook runs before every Bash command and every Bitbucket pull request tool. It blocks:
@@ -90,6 +127,7 @@ The hook runs before every Bash command and every Bitbucket pull request tool. I
 - a `gh issue create` that doesn't come through `/cadgentic:issue`
 - on work projects, a `gh pr create` that doesn't come through `/cadgentic:pull-request`, and any commit to a protected branch
 - a Bitbucket pull request created without `/cadgentic:pull-request` in the session, and any Bitbucket merge or approval
+- on a Shopify theme repo, a `git merge` or `git pull` into a branch the deploy workflow deploys from, and any `gh pr merge`
 
 Claude gets the reason and the skill to use instead. `git commit --amend`, `--fixup`, and `--squash` pass. A commit skill of your own named `commit` counts too, as long as its `git commit` carries the `CLAUDE_SKILL=commit` prefix. To turn the hook off, set Enforce the skills to off.
 
