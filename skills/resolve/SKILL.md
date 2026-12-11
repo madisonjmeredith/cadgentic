@@ -136,7 +136,7 @@ If something still fails after the second round, stop. Make sure that last faili
 
 ### Hand off
 
-With a handoff skill set, invoke it with the issue or ticket and `handoff` (`<ref> handoff`), and pass it the QA verdict, the URL that was checked, and anything the deploy said going live still needs. It drafts the reply on the tracker and decides whether and when it posts. If it says it doesn't handle this tracker, there's no handoff.
+With a handoff skill set, invoke it with the issue or ticket and `handoff` (`<ref> handoff`), and pass it the QA verdict, the URL that was checked, and anything the deploy said going live still needs. Those steps go in its reply under a bold `Deployment notes:` label, which is where `cadgentic:go-live` reads them. It drafts the reply on the tracker and decides whether and when it posts. If it says it doesn't handle this tracker, there's no handoff.
 
 Return the pull request's URL, the QA verdict, and where the handoff stands.
 

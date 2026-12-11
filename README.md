@@ -1,6 +1,6 @@
 # Cadgentic
 
-Cadgentic is a Claude Code plugin of workflow skills for a team that works out of GitHub, Bitbucket, and Jira. It writes commits, pull requests, issues, and Jira tickets in one house style and takes an issue or ticket from a plan to an open pull request. It also checks deployed work the way a reviewer would, pulls a Shopify theme's editor changes into git before a merge, and optimizes SVGs and images before they go anywhere. A hook keeps Claude from going around the skills.
+Cadgentic is a Claude Code plugin of workflow skills for a team that works out of GitHub, Bitbucket, and Jira. It writes commits, pull requests, issues, and Jira tickets in one house style and takes an issue or ticket from a plan to an open pull request. Once a Jira ticket is approved, it can take the work on to production. It also checks deployed work the way a reviewer would, pulls a Shopify theme's editor changes into git before a merge, and optimizes SVGs and images before they go anywhere. A hook keeps Claude from going around the skills.
 
 ## Setup
 
@@ -16,7 +16,7 @@ Every machine needs:
 
 Add whichever of these your work calls for:
 
-- The GitHub CLI (`gh`) signed in, for pull requests and issues on GitHub
+- The GitHub CLI (`gh`) signed in, for pull requests and issues on GitHub and for go-live
 - The Atlassian MCP server from step 2, for Jira tickets and Bitbucket pull requests
 - The Chrome DevTools MCP server from step 2, for the qa skill. Claude in Chrome is its fallback but can't check mobile widths.
 - The Shopify CLI and jq, for the theme-sync skill, which also reads Deploy runs with `gh`
@@ -82,7 +82,8 @@ claude plugin configure cadgentic@cadgentic --values-stdin < cadgentic-settings.
   "protected_branches": "main,master,staging",
   "bitbucket_mcp_server": "atlassian",
   "jira_site": "example.atlassian.net",
-  "jira_assignee": "pm@example.test"
+  "jira_assignee": "pm@example.test",
+  "jira_approvers": "pm@example.test"
 }
 ```
 
@@ -110,6 +111,8 @@ Cadgentic treats a repo as a work project when its git `user.email` is at the wo
 
 Where the project is set up for it, `resolve` keeps going: it deploys the work for review, checks it there with the qa skill, and drafts the handoff. See [Deploying for review](#deploying-for-review).
 
+Once a reviewer approves a Jira ticket, `/cadgentic:go-live ABC-123` deploys it to production. See [Going live](#going-live).
+
 When an issue asks a question instead of for a change and a handoff skill is set, `resolve` researches it and drafts an answer. The draft waits for you to read it before anything is posted. Without a handoff skill, `resolve` asks how you want to proceed.
 
 ### Committing and opening pull requests
@@ -129,6 +132,7 @@ These you run, or ask Claude for:
 - `/cadgentic:commit` makes one commit. See [Committing and opening pull requests](#committing-and-opening-pull-requests).
 - `/cadgentic:pull-request` opens a pull request on GitHub or Bitbucket and stops on any other host. It never merges.
 - `/cadgentic:resolve` takes a GitHub issue or a Jira ticket from a plan to a pull request. See [Working an issue or ticket](#working-an-issue-or-ticket).
+- `/cadgentic:go-live` deploys a Jira ticket's branch to production once a reviewer approves it. It runs only when you type it. See [Going live](#going-live).
 - `/cadgentic:issue` files a GitHub issue after checking for duplicates, following the repo's template.
 - `/cadgentic:ticket` files a Jira ticket for a bug or enhancement found outside the current work on a work project. It's written for a project manager and a client to sign off on, with plain language above a horizontal rule and developer notes below it. A Sonnet agent sizes it in Claude hours (the time you'd log with Claude Code doing the build) and errs low. A screenshot goes in when the problem shows on a public page. The ticket is assigned to the Jira assignee and tags them, unless only developers would ever notice the problem. Then it's assigned to you, untagged. It carries the Jira label and links back to the ticket in the branch name. If an open ticket already covers the finding, it comments there instead, and it doesn't refile a finding that was declined.
 - `/cadgentic:qa` checks a change on the site it was deployed to for review. It takes a Jira key, a GitHub issue, or a pull request. With nothing, it uses the current branch. The URL to check comes from the arguments or the project's notes. Without either, it looks in the repo: a Shopify pull request's preview theme, a deploy workflow, or a GitHub deployment on the pull request's newest commit. If none of those has one, it asks. Nothing gets checked until the deploy has landed. A fresh Sonnet agent then checks each acceptance criterion and each changed page at desktop and mobile widths without seeing the code. Its verdict (Ready, Ready with gaps, or Not ready) goes on the pull request as a comment unless you add `no comment`. A problem that's also there without the change goes to `side-issue` instead of failing the check.
@@ -161,6 +165,12 @@ These Claude reaches for on its own:
 | Jira voice skill (`jira_voice_skill`) | empty | A skill that writes a Jira ticket's title and description in your own voice. Empty uses Cadgentic's house style. |
 | Deploy skill (`deploy_skill`) | empty | A skill that deploys `resolve`'s pull request for review. Empty follows the project's own steps, if it has them. See [Deploying for review](#deploying-for-review). |
 | Handoff skill (`handoff_skill`) | empty | A skill that drafts `resolve`'s reply on the issue or ticket once QA passes, or its answer to one that asks a question. Empty means no handoff. |
+| Jira approvers (`jira_approvers`) | empty | Comma-separated account IDs or emails of the people whose approval sends a ticket live. go-live won't run while it's empty. |
+| Approved status (`jira_approved_status`) | `Approved` | The status a ticket moves to once its work is approved to go live. |
+| Deployed status (`jira_deployed_status`) | `Deployed` | The status go-live moves a ticket to once its work is live. |
+| Confirm go-live (`go_live_confirm`) | on | Makes go-live wait for your go-ahead even when the approval and its checks are clean. |
+| Go-live lines (`go_live_lines`) | empty | A file of one-line comments, one per line, that go-live picks from at random to tell the approver the work is live. Empty uses Cadgentic's own. |
+| Project folders (`project_folders`) | empty | Comma-separated folders, such as `~/Projects`, where go-live looks for a ticket's branch when it isn't in the current repo. Empty looks only in the current repo. |
 | Enforce the skills (`enforce_skills`) | on | Turns the hook on or off. |
 
 ## Deploying for review
@@ -183,6 +193,50 @@ The deploy comes from the first of these the project has:
 Once the deploy lands, the qa skill checks it. A failure gets fixed, deployed again, and checked again, up to two rounds. Work that still fails stops there.
 
 When it passes, `resolve` calls the handoff skill with the issue or ticket and `handoff`, along with the QA verdict and anything going live still needs. When an issue asks a question instead of for a change, `resolve` does the research and calls the same skill with `reply`. That draft waits for you to read it before anything is posted.
+
+## Going live
+
+`/cadgentic:go-live ABC-123` deploys a Jira ticket's branch to production once a reviewer approves it. It merges the branch into `main` and pushes, which is the deploy, then checks the live site with the qa skill. Once that passes, it tags the approver in a one-line comment that the work is live, assigns the ticket back to them, and moves it to the deployed status. The line comes from Cadgentic's own short list, or from a file of your own wordings when you set Go-live lines.
+
+Claude never runs it on its own, only when you type it. Add `dry run` to read everything and change nothing. With no key it works through the approved tickets that are or were assigned to you, oldest first.
+
+### When it holds
+
+A ticket is approved when it's in the approved status or when the latest comment from someone else approves the deploy. go-live holds instead of deploying unless all of these are true:
+
+- The approval came from one of the Jira approvers.
+- The ticket is assigned to you, or the approving comment tags you.
+- It approves deploying this ticket's work, not starting it or something else.
+- No comment since your last handoff names a time, adds a step, asks a question or for a change, points somewhere other than production, or takes the approval back.
+- The status and the comments agree.
+- Nothing was pushed to the branch after the approval.
+
+A comment can approve the deploy, but it never changes what gets deployed, where it goes, or which checks run. A hold quotes the approval and says what would clear it. Your go-ahead clears the hold but not the checks on the repo.
+
+With Confirm go-live on, which is the default, a clean read waits for your go-ahead too. Turn it off and a clean read deploys on its own.
+
+### What it deploys
+
+It covers two kinds of project and stops on anything else:
+
+- A Shopify theme repo whose `main` deploys the live theme, as theme-sync's `target main` reports it. The merge goes through theme-sync, so changes made in the live theme's editor come into `main` before the branch does.
+- Any other repo whose `.github/workflows/deploy.yml` deploys on a push to `main`. go-live checks the live site at the production URL in the project's notes. Name it in a "Going live" section of the project's CLAUDE.md, in the repo or the folder above it:
+
+  ```markdown
+  ## Going live
+
+  A push to `main` deploys production at https://example.test.
+  ```
+
+Before it touches anything, the pull request has to be open into `main` with no conflicts and no failing checks. On a Shopify repo, theme-sync's dry run of the merge has to pass. On the other kind, the last Deploy run on `main` has to have succeeded at `origin/main` with nothing local left unpushed.
+
+If the Deploy run after the push fails, go-live stops with its log. It doesn't push a fix or a revert. The rollback is yours to call.
+
+### Deployment notes
+
+Some work needs a step the branch can't carry before it's live, like a setting in an admin or a reindex. go-live looks for those under a bold `Deployment notes:` label in your own comments on the ticket. That's where your handoff skill should write them, since `resolve` hands it whatever the deploy said going live still needs. Only your comments count, and a step anyone else adds is a hold.
+
+A ticket with deployment notes never deploys on a clean read alone. go-live lists each step with whether it runs before or after the push and who does it, then waits for your go-ahead. Claude takes a step only when the note says exactly what to do and it already has the access. Everything else is yours.
 
 ## Checking a site behind a login
 
