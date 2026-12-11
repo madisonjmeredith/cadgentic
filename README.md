@@ -169,7 +169,7 @@ These Claude reaches for on its own:
 | Jira approvers (`jira_approvers`) | empty | Comma-separated account IDs or emails of the people whose approval sends a ticket live. go-live won't run while it's empty. |
 | Approved status (`jira_approved_status`) | `Approved` | The status a ticket moves to once its work is approved to go live. |
 | Deployed status (`jira_deployed_status`) | `Deployed` | The status go-live moves a ticket to once its work is live. |
-| Confirm go-live (`go_live_confirm`) | on | Makes go-live wait for your go-ahead even when the approval and its checks are clean. |
+| Confirm go-live (`go_live_confirm`) | off | Makes go-live wait for your go-ahead even when the approval and its checks are clean. |
 | Go-live lines (`go_live_lines`) | empty | A file of one-line comments, one per line, that go-live picks from at random to tell the approver the work is live. Empty uses Cadgentic's own. |
 | Project folders (`project_folders`) | empty | Comma-separated folders, such as `~/Projects`, where go-live looks for a ticket's branch when it isn't in the current repo. Empty looks only in the current repo. |
 | Enforce the skills (`enforce_skills`) | on | Turns the hook on or off. |
@@ -229,7 +229,7 @@ A ticket is approved when it's in the approved status or when the latest comment
 
 A comment can approve the deploy, but it never changes what gets deployed, where it goes, or which checks run. A hold quotes the approval and says what would clear it. Your go-ahead clears the hold but not the checks on the repo.
 
-With Confirm go-live on, which is the default, a clean read waits for your go-ahead too. Turn it off and a clean read deploys on its own.
+A clean read deploys on its own. Turn on Confirm go-live to have it wait for your go-ahead too.
 
 ### What it deploys
 
