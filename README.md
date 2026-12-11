@@ -11,7 +11,7 @@ Cadgentic is a Claude Code plugin of workflow skills. It writes commits, pull re
 - jq and the Shopify CLI, only for the theme-sync skill, which also reads Deploy runs with `gh`
 - Node 20.9 or later with npm, for the SVG and image skills
 - An Atlassian MCP server with the Bitbucket tools, only for pull requests on Bitbucket
-- An Atlassian MCP server connected to `https://mcp.atlassian.com/v2/mcp`, only for Jira tickets on work projects and for checking a Jira ticket's work
+- An Atlassian MCP server connected to `https://mcp.atlassian.com/v2/mcp`, only for filing Jira tickets on work projects, resolving them, and checking a ticket's work
 - The Chrome DevTools MCP server added as `chrome-devtools`, only for the qa skill. Claude in Chrome is its fallback but can't check mobile widths.
 
 ## Install
@@ -35,7 +35,7 @@ These you run, or ask Claude for:
 - `/cadgentic:pull-request` opens a pull request on GitHub or Bitbucket after a docs pass over the commits going out. It never merges.
 - `/cadgentic:issue` files a GitHub issue after checking for duplicates, following the repo's template.
 - `/cadgentic:ticket` files a Jira ticket for a bug or enhancement found outside the current work on a work project. It's written for a project manager and a client to sign off on, with plain language above a horizontal rule and developer notes below it. A Sonnet agent sizes it in Claude hours (the time you'd log with Claude Code doing the build) and errs low. A screenshot goes in when the problem shows on a public page. The ticket is assigned to the Jira assignee and tags them, unless only developers would ever notice the problem. Then it's assigned to you, untagged. It carries the Jira label and links back to the ticket in the branch name. If an open ticket already covers the finding, it comments there instead, and it doesn't refile a finding that was declined.
-- `/cadgentic:resolve 123` plans a fix for a GitHub issue in plan mode. Once you approve the plan, it builds the fix and opens a pull request that closes the issue.
+- `/cadgentic:resolve 123` or `/cadgentic:resolve ABC-123` plans the work on a GitHub issue or a Jira ticket in plan mode. Once you approve the plan, it builds the work and opens a pull request. Merging it closes an issue. A ticket's status is left for you to move. Where a deploy for review is set up, it goes on to deploy the work, check it with the qa skill, and hand it off. See [Deploying for review](#deploying-for-review).
 - `/cadgentic:qa` checks a change on the site it was deployed to for review. It takes a Jira key, a GitHub issue, or a pull request. With nothing, it uses the current branch. The URL to check comes from the arguments or the project's notes. Without either, it looks in the repo: a Shopify pull request's preview theme, a deploy workflow, or a GitHub deployment on the pull request's newest commit. If none of those has one, it asks. Nothing gets checked until the deploy has landed. A fresh Sonnet agent then checks each acceptance criterion and each changed page at desktop and mobile widths without seeing the code. Its verdict (Ready, Ready with gaps, or Not ready) goes on the pull request as a comment unless you add `no comment`. A problem that's also there without the change goes to `side-issue` instead of failing the check.
 - `/cadgentic:theme-sync main` pulls the theme a Shopify deploy branch deploys to and commits what came down. Add `--merge <branch>` to merge a branch on top. It never pushes. See [Syncing a Shopify theme](#syncing-a-shopify-theme).
 - `/cadgentic:update-docs` checks a repo's CLAUDE.md, README, and other docs against the current change. `/cadgentic:update-docs audit` checks every claim in them against the code instead.
@@ -66,9 +66,32 @@ Change these with `/plugin configure cadgentic@cadgentic`, or with Configure opt
 | Jira assignee (`jira_assignee`) | empty | The account ID or email of whoever reviews tickets for findings on work projects, such as a project manager. Each ticket is assigned to them and tags them, apart from findings that only affect developers, which go to you. Empty sends work-project findings to GitHub like any other. |
 | Jira label (`jira_label`) | `found-by-claude` | The label on every ticket filed for a finding. |
 | Jira voice skill (`jira_voice_skill`) | empty | A skill that writes a Jira ticket's title and description in your own voice. Empty uses Cadgentic's house style. |
+| Deploy skill (`deploy_skill`) | empty | A skill that deploys `resolve`'s pull request for review. Empty follows the project's own steps, if it has them. See [Deploying for review](#deploying-for-review). |
+| Handoff skill (`handoff_skill`) | empty | A skill that drafts `resolve`'s reply on the issue or ticket once QA passes, or its answer to one that asks a question. Empty means no handoff. |
 | Enforce the skills (`enforce_skills`) | on | Turns the hook on or off. |
 
 A work project also pushes and opens a pull request once a commit's work is validated, without stopping to ask.
+
+## Deploying for review
+
+After the pull request, `resolve` can deploy the work where a reviewer can see it, check it there with the qa skill, and hand it off. Every project deploys for review its own way. So Cadgentic leaves the deploy and the handoff to skills you name in its settings and keeps the order they run in.
+
+The deploy comes from the first of these the project has:
+
+1. The deploy skill setting. `resolve` gives that skill the issue or ticket, the branch, the base branch, and the pull request's URL. The skill deploys the work and reports back:
+   - the URL to check and the environment's name
+   - how it knows the deploy landed, like the run it watched
+   - a build marker on the page, like a theme ID, if there is one
+   - where the same pages are without the change
+   - anything going live still needs that the deploy couldn't do
+
+   A skill with no deploy for the repo can say so and `resolve` moves on to the next option.
+2. A "Deploying for review" section in the project's CLAUDE.md, in the repo or the folder above it. `resolve` runs its steps in order. When a step deploys over SSH, it runs that command and nothing else on the server.
+3. Neither. `resolve` stops at the pull request.
+
+Once the deploy lands, the qa skill checks it. A failure gets fixed, deployed again, and checked again, up to two rounds. Work that still fails stops there.
+
+When it passes, `resolve` calls the handoff skill with the issue or ticket and `handoff`, along with the QA verdict and anything going live still needs. When an issue asks a question instead of for a change, `resolve` does the research and calls the same skill with `reply`. That draft waits for you to read it before anything is posted.
 
 ## Checking a site behind a login
 
@@ -91,6 +114,8 @@ A push to a Shopify theme repo's deploy branch writes the repo over the theme. A
 `/cadgentic:theme-sync <deploy-branch>` does the pulling. It checks out the branch, brings it up to date with origin, runs `shopify theme pull` against the theme that branch deploys to, and commits what came down as `Add latest changes from the <label> theme`. With `--merge <branch>` it then merges that branch on top as a merge commit. `--dry-run` runs the checks and changes nothing.
 
 It never pushes. A sync-only run marks its commit `[skip ci]` unless unpushed commits under it are unmarked, so pushing it starts no Deploy run. A `--merge` run marks nothing, so pushing it deploys.
+
+`/cadgentic:resolve` runs it on the base branch before cutting a branch on a theme repo and pushes the sync when the push starts no Deploy run.
 
 It refuses when:
 
