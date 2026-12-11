@@ -1,20 +1,36 @@
 # Cadgentic
 
-Cadgentic is a Claude Code plugin of workflow skills. It writes commits, pull requests, and issues to one house style and keeps a repo's docs in step with each change. It also checks deployed work the way a reviewer would, pulls a Shopify theme's editor changes into git before a merge, and optimizes SVGs and images before they go anywhere. A hook keeps Claude from going around the skills.
+Cadgentic is a Claude Code plugin of workflow skills for a team that works out of GitHub, Bitbucket, and Jira. It writes commits, pull requests, issues, and Jira tickets in one house style and takes an issue or ticket from a plan to an open pull request. It also checks deployed work the way a reviewer would, pulls a Shopify theme's editor changes into git before a merge, and optimizes SVGs and images before they go anywhere. A hook keeps Claude from going around the skills.
 
-## Requirements
+## Setup
+
+### 1. Install the tools it needs
+
+Every machine needs:
 
 - Claude Code
-- git, and the GitHub CLI (`gh`) signed in, for pull requests and issues on GitHub
+- git
 - Python 3, for the hook
 - Perl, for the comment and docs scripts
-- jq and the Shopify CLI, only for the theme-sync skill, which also reads Deploy runs with `gh`
-- Node 20.9 or later with npm, for the SVG and image skills
-- An Atlassian MCP server with the Bitbucket tools, only for pull requests on Bitbucket
-- An Atlassian MCP server connected to `https://mcp.atlassian.com/v2/mcp`, only for filing Jira tickets on work projects, resolving them, and checking a ticket's work
-- The Chrome DevTools MCP server added as `chrome-devtools`, only for the qa skill. Claude in Chrome is its fallback but can't check mobile widths.
+- Node 20.9 or later with npm, for the SVG and image skills (Claude runs those on its own whenever it handles an SVG or image)
 
-## Install
+Add whichever of these your work calls for:
+
+- The GitHub CLI (`gh`) signed in, for pull requests and issues on GitHub
+- The Atlassian MCP server from step 2, for Jira tickets and Bitbucket pull requests
+- The Chrome DevTools MCP server from step 2, for the qa skill. Claude in Chrome is its fallback but can't check mobile widths.
+- The Shopify CLI and jq, for the theme-sync skill, which also reads Deploy runs with `gh`
+
+### 2. Add the MCP servers
+
+```sh
+claude mcp add --scope user --transport http atlassian 'https://mcp.atlassian.com/v2/mcp?tools=all'
+claude mcp add --scope user chrome-devtools -- npx -y chrome-devtools-mcp@latest
+```
+
+Then run `/mcp` in a Claude Code session and sign in to Atlassian. One Atlassian server covers both Jira and Bitbucket. Step 5 points Cadgentic at it.
+
+### 3. Install the plugin
 
 In a Claude Code session:
 
@@ -23,19 +39,98 @@ In a Claude Code session:
 /plugin install cadgentic@cadgentic
 ```
 
-The install command opens the plugin's details in `/plugin` so you can pick a scope first, then asks for the settings under [Configuration](#configuration). From a shell, `claude plugin install cadgentic@cadgentic` installs without asking.
+The install opens the plugin's details in `/plugin` so you can pick a scope first. User scope turns it on in every repo you open. Then it asks for the settings in step 5. From a shell, `claude plugin install cadgentic@cadgentic` installs without asking.
 
-## Usage
+### 4. Turn on auto-update
 
-Every skill is namespaced, so `/cadgentic:commit` sits beside any `/commit` you already have instead of replacing it.
+Claude Code auto-updates plugins from Anthropic's own marketplaces and leaves the rest alone until you say otherwise. In `/plugin`, open the Marketplaces tab, select `cadgentic`, and turn auto-update on. Claude Code then checks for a new version in the background after each session starts.
+
+Without auto-update, update by hand and restart Claude Code:
+
+```sh
+claude plugin marketplace update cadgentic
+claude plugin update cadgentic@cadgentic
+```
+
+An admin can turn auto-update on for everyone instead, with this entry in managed settings:
+
+```json
+{
+  "extraKnownMarketplaces": {
+    "cadgentic": {
+      "source": { "source": "github", "repo": "madisonjmeredith/cadgentic" },
+      "autoUpdate": true
+    }
+  }
+}
+```
+
+### 5. Fill in the settings
+
+The install asks for these. To change them later, run `/plugin configure cadgentic@cadgentic` or choose Configure options on the plugin in the Installed tab of `/plugin`. [Settings](#settings) describes each one.
+
+Most of them describe the team and not you, so everyone on a team enters the same values. Whoever sets Cadgentic up for the team can put those in a JSON file that everyone saves in one go:
+
+```sh
+claude plugin configure cadgentic@cadgentic --values-stdin < cadgentic-settings.json
+```
+
+```json
+{
+  "work_email_domain": "example.test",
+  "ticket_pattern": "[A-Z][A-Z0-9]+-[0-9]+",
+  "protected_branches": "main,master,staging",
+  "bitbucket_mcp_server": "atlassian",
+  "jira_site": "example.atlassian.net",
+  "jira_assignee": "pm@example.test"
+}
+```
+
+Settings the file leaves out keep their values. `bitbucket_mcp_server` names the server from step 2. Jira uses that server too while its own setting is empty. Keep the file with your team's internal notes and out of this repo, which is public.
+
+The voice skill, Jira voice skill, deploy skill, and handoff skill settings each name a skill you've installed yourself. Leave them empty unless you have one. Cadgentic then writes in its own house style, `resolve` deploys by the project's own notes if it has any, and nothing gets handed off.
+
+## Using it
+
+Every skill is namespaced, so `/cadgentic:commit` sits beside any `/commit` you already have instead of replacing it. Run a skill by name or ask Claude for what it does ("commit this," "open a PR").
+
+### Work projects
+
+Cadgentic treats a repo as a work project when its git `user.email` is at the work email domain. It goes by the email and not the folder, so a work repo needs your work email set in it. Work projects get these on top of everything else:
+
+- Commit subjects and pull request titles start with `[ABC-123]` when the branch name has a ticket key in it.
+- Nothing is committed straight to a protected branch. Claude makes a branch first, and the hook blocks a commit that doesn't.
+- Once a commit's work passes its checks (tests, linting, and type checks), Claude pushes and opens the pull request without stopping to ask. If `origin` isn't on GitHub or Bitbucket, it pushes and stops there.
+- A GitHub pull request into a protected branch requests the reviewer from your settings. Bitbucket pull requests never get one.
+- With the Jira assignee set, a bug or enhancement Claude finds outside the current work becomes a Jira ticket instead of a GitHub issue.
+
+### Working an issue or ticket
+
+`/cadgentic:resolve ABC-123` reads a Jira ticket with its comments and attachments. `/cadgentic:resolve 123` does the same for a GitHub issue. It sums the issue up (the goal, the acceptance criteria, and anything still open) and plans the work in plan mode. Nothing changes until you approve the plan. Then it builds the work, commits it, and opens a pull request. Merging the pull request closes a GitHub issue. A Jira ticket's status is yours to move.
+
+Where the project is set up for it, `resolve` keeps going: it deploys the work for review, checks it there with the qa skill, and drafts the handoff. See [Deploying for review](#deploying-for-review).
+
+When an issue asks a question instead of for a change and a handoff skill is set, `resolve` researches it and drafts an answer. The draft waits for you to read it before anything is posted. Without a handoff skill, `resolve` asks how you want to proceed.
+
+### Committing and opening pull requests
+
+Ask Claude to commit, or run `/cadgentic:commit`. Every commit gets its own run of the skill: a simplify pass when the diff warrants one, a comment-pruning pass every time, and then the message. Add `mine` for work that's yours alone, which leaves off the co-author trailer.
+
+`/cadgentic:pull-request` opens the pull request after a docs pass over the commits going out. It never merges.
+
+### When the hook blocks something
+
+The hook sends `git commit`, `gh issue create`, and (on work projects) `gh pr create` through their skills. When Claude runs one directly, the hook stops it and tells Claude which skill to use instead. [The hook](#the-hook) lists everything it blocks.
+
+## Skills
 
 These you run, or ask Claude for:
 
-- `/cadgentic:commit` makes one commit. It runs a simplify pass when the diff warrants one and a comment-pruning pass every time, then writes the message. Add `mine` for work that's yours alone, which leaves off the co-author trailer.
-- `/cadgentic:pull-request` opens a pull request on GitHub or Bitbucket after a docs pass over the commits going out. It never merges.
+- `/cadgentic:commit` makes one commit. See [Committing and opening pull requests](#committing-and-opening-pull-requests).
+- `/cadgentic:pull-request` opens a pull request on GitHub or Bitbucket and stops on any other host. It never merges.
+- `/cadgentic:resolve` takes a GitHub issue or a Jira ticket from a plan to a pull request. See [Working an issue or ticket](#working-an-issue-or-ticket).
 - `/cadgentic:issue` files a GitHub issue after checking for duplicates, following the repo's template.
 - `/cadgentic:ticket` files a Jira ticket for a bug or enhancement found outside the current work on a work project. It's written for a project manager and a client to sign off on, with plain language above a horizontal rule and developer notes below it. A Sonnet agent sizes it in Claude hours (the time you'd log with Claude Code doing the build) and errs low. A screenshot goes in when the problem shows on a public page. The ticket is assigned to the Jira assignee and tags them, unless only developers would ever notice the problem. Then it's assigned to you, untagged. It carries the Jira label and links back to the ticket in the branch name. If an open ticket already covers the finding, it comments there instead, and it doesn't refile a finding that was declined.
-- `/cadgentic:resolve 123` or `/cadgentic:resolve ABC-123` plans the work on a GitHub issue or a Jira ticket in plan mode. Once you approve the plan, it builds the work and opens a pull request. Merging it closes an issue. A ticket's status is left for you to move. Where a deploy for review is set up, it goes on to deploy the work, check it with the qa skill, and hand it off. See [Deploying for review](#deploying-for-review).
 - `/cadgentic:qa` checks a change on the site it was deployed to for review. It takes a Jira key, a GitHub issue, or a pull request. With nothing, it uses the current branch. The URL to check comes from the arguments or the project's notes. Without either, it looks in the repo: a Shopify pull request's preview theme, a deploy workflow, or a GitHub deployment on the pull request's newest commit. If none of those has one, it asks. Nothing gets checked until the deploy has landed. A fresh Sonnet agent then checks each acceptance criterion and each changed page at desktop and mobile widths without seeing the code. Its verdict (Ready, Ready with gaps, or Not ready) goes on the pull request as a comment unless you add `no comment`. A problem that's also there without the change goes to `side-issue` instead of failing the check.
 - `/cadgentic:theme-sync main` pulls the theme a Shopify deploy branch deploys to and commits what came down. Add `--merge <branch>` to merge a branch on top. It never pushes. See [Syncing a Shopify theme](#syncing-a-shopify-theme).
 - `/cadgentic:update-docs` checks a repo's CLAUDE.md, README, and other docs against the current change. `/cadgentic:update-docs audit` checks every claim in them against the code instead.
@@ -48,9 +143,7 @@ These Claude reaches for on its own:
 - `optimize-svg` and `optimize-image` run whenever an SVG or image Claude is handling goes into a repo, a CMS, or your hands.
 - `house-style` writes the words for the commit, pull request, issue, ticket, docs, and qa skills.
 
-## Configuration
-
-Change these with `/plugin configure cadgentic@cadgentic`, or with Configure options on the plugin in the Installed tab of `/plugin`.
+## Settings
 
 | Setting | Default | What it does |
 |---|---|---|
@@ -60,7 +153,7 @@ Change these with `/plugin configure cadgentic@cadgentic`, or with Configure opt
 | Ticket pattern (`ticket_pattern`) | empty | A regular expression for ticket keys in work branch names, such as `[A-Z][A-Z0-9]+-[0-9]+`. A match prefixes commit subjects and pull request titles as `[KEY]`. |
 | Pull request reviewer (`pr_reviewer`) | empty | The GitHub user or team to request on a work pull request into a protected branch. |
 | Protected branches (`protected_branches`) | `main,master` | Branches work projects never commit to directly. |
-| Bitbucket MCP server (`bitbucket_mcp_server`) | `bitbucket` | The MCP server that has the Bitbucket tools. |
+| Bitbucket MCP server (`bitbucket_mcp_server`) | `bitbucket` | The MCP server that has the Bitbucket tools, like the `atlassian` server from step 2 of [Setup](#setup). |
 | Jira MCP server (`jira_mcp_server`) | empty | The MCP server for Jira, connected to Atlassian's v2 endpoint. Empty uses the Bitbucket MCP server. |
 | Jira site (`jira_site`) | empty | Your Jira site, such as `example.atlassian.net`. Empty uses the only site your account can reach. |
 | Jira assignee (`jira_assignee`) | empty | The account ID or email of whoever reviews tickets for findings on work projects, such as a project manager. Each ticket is assigned to them and tags them, apart from findings that only affect developers, which go to you. Empty sends work-project findings to GitHub like any other. |
@@ -69,8 +162,6 @@ Change these with `/plugin configure cadgentic@cadgentic`, or with Configure opt
 | Deploy skill (`deploy_skill`) | empty | A skill that deploys `resolve`'s pull request for review. Empty follows the project's own steps, if it has them. See [Deploying for review](#deploying-for-review). |
 | Handoff skill (`handoff_skill`) | empty | A skill that drafts `resolve`'s reply on the issue or ticket once QA passes, or its answer to one that asks a question. Empty means no handoff. |
 | Enforce the skills (`enforce_skills`) | on | Turns the hook on or off. |
-
-A work project also pushes and opens a pull request once a commit's work is validated, without stopping to ask.
 
 ## Deploying for review
 
@@ -162,3 +253,7 @@ Two decisions shape most of it:
 
 1. Four passes run in a fresh agent that never sees the conversation. Three of them read the code: pruning comments, checking docs against a change, and deciding whether a side issue is worth filing. The fourth checks deployed work from the pages alone and never sees the code. The session that wrote a comment, noticed a bug, or built a change is the worst judge of it. Every reason it found still feels essential. It also sees what it meant to build instead of what's on the page.
 2. Each commit needs its own run of the commit skill. The hook checks that `/cadgentic:commit` ran after HEAD was made, so a second commit needs a second run. The simplify pass is a judgment about one diff, and reusing an earlier run would carry over an earlier diff's verdict.
+
+## Reporting a problem
+
+If a skill does the wrong thing, or the hook blocks something it shouldn't, file an issue on this repo.
