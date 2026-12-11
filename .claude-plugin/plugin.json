@@ -96,6 +96,18 @@
       "description": "A skill that writes a Jira ticket's title and description in your own voice. Leave empty to use Cadgentic's house style.",
       "default": ""
     },
+    "deploy_skill": {
+      "type": "string",
+      "title": "Deploy skill",
+      "description": "A skill the resolve skill calls to deploy a pull request for review. It gets the issue or ticket, the branch, the base branch, and the pull request, and reports where to check and how it knows the deploy landed. Leave empty to follow a \"Deploying for review\" section in the project's CLAUDE.md, or to stop at the pull request without one.",
+      "default": ""
+    },
+    "handoff_skill": {
+      "type": "string",
+      "title": "Handoff skill",
+      "description": "A skill the resolve skill calls with the issue or ticket and \"handoff\" once QA passes, or \"reply\" when the issue asks a question, to draft the reply on the tracker. Leave empty for no handoff.",
+      "default": ""
+    },
     "enforce_skills": {
       "type": "boolean",
       "title": "Enforce the skills",
