@@ -21,7 +21,7 @@ Before planning, check three things:
 - **It's assigned to someone other than the user.** Say who. It may be theirs to fix.
 - **A pull request is linked to it** (`closedByPullRequestsReferences`). The list carries no state, so check each one with `gh pr view <number> --json state`. An open one means the work has started: it's a follow-up run. One that was closed without merging is an earlier attempt, so read it for what didn't work.
 
-If the issue embeds screenshots, download them to the scratchpad and read them.
+If the issue embeds screenshots, download them to the session's scratchpad (or a new folder under `$TMPDIR` when it has none) and read them.
 
 ## How it ships
 

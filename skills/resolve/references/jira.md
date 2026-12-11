@@ -7,10 +7,12 @@ The ticket's repo is the current directory, wherever its `origin` is hosted. If 
 The tools are named `mcp__<server>__<tool>`, with the Jira MCP server setting (or the Bitbucket one) as `<server>`. They're usually deferred, so load them in one `ToolSearch` call:
 
 ```
-select:mcp__<server>__getAccessibleAtlassianResources,mcp__<server>__atlassianUserInfo,mcp__<server>__getJiraIssue,mcp__<server>__listJiraIssueComments,mcp__<server>__listJiraIssueRemoteIssueLinks,mcp__<server>__downloadJiraIssueAttachment
+select:mcp__<server>__getAccessibleAtlassianResources,mcp__<server>__atlassianUserInfo,mcp__<server>__getJiraIssue,mcp__<server>__listJiraIssueComments,mcp__<server>__listJiraIssueRemoteIssueLinks,mcp__<server>__downloadJiraIssueAttachment,mcp__<server>__executeRead
 ```
 
-These are the names on Atlassian's v2 server (`https://mcp.atlassian.com/v2/mcp`). If they don't load, say the Jira server isn't connected, the setting names the wrong one, or it's still on the retired v1 endpoint, and stop.
+These are the names on Atlassian's v2 server (`https://mcp.atlassian.com/v2/mcp`). If `getJiraIssue` and `listJiraIssueComments` don't load, say the Jira server isn't connected, the setting names the wrong one, or it's still on the retired v1 endpoint, and stop.
+
+Some sessions get a shorter list from the same server, where `listJiraIssueRemoteIssueLinks` and `downloadJiraIssueAttachment` aren't tools of their own. Run each one that's missing through `executeRead`, with its name, the `cloudId`, and its usual arguments as `inputs`: `executeRead` with `name: "downloadJiraIssueAttachment"`, `cloudId`, and `inputs: { attachmentId, outputPath }`. If `executeRead` didn't load either, skip the remote links, and list the attachments under open questions as unread.
 
 Pass the Jira site setting as `cloudId` on every call. When it's empty, call `getAccessibleAtlassianResources` first and use the site if there's only one. With several, stop and say to set the Jira site setting.
 
@@ -31,7 +33,7 @@ Before planning, check three things:
 
 ## Attachments
 
-Make a folder in the scratchpad named for the key, since names like `image.png` repeat across tickets, and `curl` won't create it. For each entry in the ticket's `attachment` field, call `downloadJiraIssueAttachment` with its numeric `id` as `attachmentId` and an absolute `outputPath` in that folder. Make the calls in parallel. Each returns a `downloadCommand` whose URL expires within minutes, so run it right away. Images in the description and comments are attachments too.
+Make a folder named for the key in the session's scratchpad, or under `$TMPDIR` when the session has none, since names like `image.png` repeat across tickets, and `curl` won't create it. For each entry in the ticket's `attachment` field, call `downloadJiraIssueAttachment` with its numeric `id` as `attachmentId` and an absolute `outputPath` in that folder. Make the calls in parallel. Each returns a `downloadCommand` whose URL expires within minutes, so run it right away. Images in the description and comments are attachments too.
 
 ## Has work started
 
