@@ -1,7 +1,7 @@
 {
   "name": "cadgentic",
-  "version": "0.8.0",
-  "description": "Workflow skills for Claude Code: commits, pull requests, issues, Jira tickets and docs passes written to one house style, QA of deployed work the way a reviewer checks it, approved Jira tickets deployed live, Shopify theme syncs before a merge, a hook that keeps them in use, and SVG and image optimization.",
+  "version": "0.9.0",
+  "description": "Workflow skills for Claude Code: commits, pull requests, issues, Jira tickets and docs passes written to one house style, deploys for review and QA of deployed work the way a reviewer checks it, approved Jira tickets deployed live, Shopify theme syncs before a merge, a hook that keeps them in use, and SVG and image optimization.",
   "author": {
     "name": "Madison Meredith",
     "url": "https://github.com/madisonjmeredith"
@@ -99,8 +99,8 @@
     "deploy_skill": {
       "type": "string",
       "title": "Deploy skill",
-      "description": "A skill the resolve skill calls to deploy a pull request for review. It gets the issue or ticket, the branch, the base branch, and the pull request, and reports where to check and how it knows the deploy landed. Leave empty to follow a \"Deploying for review\" section in the project's CLAUDE.md, or to stop at the pull request without one.",
-      "default": ""
+      "description": "A skill the resolve skill calls to deploy a pull request for review. It gets the issue or ticket, the branch, the base branch, and the pull request, and reports where to check and how it knows the deploy landed. Cadgentic's own covers Shopify themes, a staging branch a GitHub workflow deploys, and Magento Cloud staging, and steps aside for a \"Deploying for review\" section in the project's CLAUDE.md. Leave empty to follow only that section, or to stop at the pull request without one.",
+      "default": "cadgentic:deploy-for-review"
     },
     "handoff_skill": {
       "type": "string",
