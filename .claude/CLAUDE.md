@@ -20,7 +20,7 @@ python3 -m unittest tests.test_git_guard.GitGuardTest.test_off_switch    # one h
 - prune-comments, update-docs, side-issue, and qa each launch a fresh subagent that never sees the conversation, because the session that wrote a comment, found a bug, or built a change is the worst judge of it. Keep their briefs self-contained, and never switch them to a fork. ticket's estimator is the same kind of agent; launched from side-issue's subagent it runs two levels below the main session, inside the three Claude Code allows.
 - The hook runs `skills/theme-sync/theme-sync is-deploy-branch` by a path relative to itself to decide whether a merge lands on a deploy branch. Moving or renaming the script, or changing that subcommand, means updating the hook and its tests.
 - qa-checker is the one agent whose rules live in its definition, not the brief. qa falls back to reading `agents/qa-checker.md` by a path relative to its skill folder, so moving either file means updating that path.
-- ticket and qa call Atlassian's v2 MCP tools by name (`createJiraIssue`, `getJiraIssue`, `listJiraIssueComments`). The v1 endpoint used other names, so a server still on v1 fails to load them.
+- ticket, qa, and resolve call Atlassian's v2 MCP tools by name (`createJiraIssue`, `getJiraIssue`, `listJiraIssueComments`, `downloadJiraIssueAttachment`). The v1 endpoint used other names, so a server still on v1 fails to load them.
 
 ## Constraints
 
