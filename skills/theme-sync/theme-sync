@@ -1,0 +1,538 @@
+#!/usr/bin/env bash
+
+set -u
+
+THEME_DIRS="assets blocks config layout locales sections snippets templates"
+CLI_SKIPS_RE='(^|/)(\.DS_Store|Thumbs\.db|desktop\.ini)$'
+SYNC_RE='^Add latest changes from the [A-Za-z0-9_-]+ theme\.?( \[skip ci\])?$'
+IMPORT_RE='^Add initial theme files from (the )?[A-Za-z0-9_-]+ (store|theme)( \[skip ci\])?$'
+REDESIGN_RE='^redesign(-[A-Za-z0-9_-]+)?$'
+SKIP_MARK='[skip ci]'
+DEPLOY_WF=".github/workflows/deploy.yml"
+PREVIEW_WF=".github/workflows/preview-theme.yml"
+
+usage() {
+  cat <<'EOF'
+theme-sync: pull the theme a Shopify deploy branch deploys to, commit what came
+down, and optionally merge a branch on top. It never pushes.
+
+  theme-sync <deploy-branch>                    sync only
+  theme-sync <deploy-branch> --merge <branch>   sync, then merge <branch>
+  theme-sync <deploy-branch> [...] --dry-run    run the checks, change nothing
+
+  theme-sync target [<branch>]          what a push to <branch> deploys to, as JSON
+  theme-sync branches                   the branches deploy.yml deploys from
+  theme-sync is-deploy-branch <branch>  exit 0 if <branch> is one of them
+
+GitHub reads [skip ci] only on the head commit of a push, so a marked head
+skips the Deploy run for everything under it, and marked commits under an
+unmarked head don't stop it.
+
+A sync-only commit holds just what the theme already has, so it's marked
+[skip ci] and pushing it starts no Deploy run, unless unpushed commits under it
+are unmarked. With --merge nothing is marked, and the merge always makes a
+merge commit, so the head of the push is unmarked and pushing deploys.
+
+It refuses when the tree has uncommitted changes, when a Deploy run on the
+branch hasn't finished, or when a Deploy run failed after the last successful
+one and the branch holds unmarked theme commits that haven't deployed.
+
+It also refuses when the pull brings down a theme file that .gitignore matches.
+That file never gets committed, so the next deploy would delete it from the theme.
+
+Other undeployed theme commits go through: those marked [skip ci], and those
+no Deploy run has tried, such as one pushed under a marked head. The pull keeps
+the branch's version of the files they changed, so they go out with the next
+deploy. If the theme changed one of those files since that deploy too, it
+refuses rather than drop the theme's change.
+
+A branch with no Deploy run yet passes while its only theme commits are the
+import from onboarding and syncs, since those hold what the theme already has.
+EOF
+}
+
+die() { printf 'theme-sync: %s\n' "$*" >&2; exit 1; }
+say() { printf '%s\n' "$*"; }
+
+ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || ROOT=""
+KEEP_BASE=""
+KEEP_PATHS=""
+
+is_theme_repo() {
+  [ -n "$ROOT" ] && [ -f "$ROOT/shopify.theme.toml" ] && [ -f "$ROOT/$DEPLOY_WF" ]
+}
+
+need_theme_repo() {
+  is_theme_repo || die "not a Shopify theme repo with shopify.theme.toml and $DEPLOY_WF"
+}
+
+current_branch() { git -C "$ROOT" rev-parse --abbrev-ref HEAD 2>/dev/null; }
+
+file_at() {
+  local branch="$1" path="$2"
+  if [ "$branch" = "$(current_branch)" ]; then
+    [ -f "$ROOT/$path" ] && cat "$ROOT/$path"
+    return
+  fi
+  git -C "$ROOT" show "refs/remotes/origin/$branch:$path" 2>/dev/null ||
+    git -C "$ROOT" show "refs/heads/$branch:$path" 2>/dev/null
+}
+
+event_branches() {
+  awk -v ev="$1" '
+    /^[[:space:]]*#/ { next }
+    /^on:/ { on = 1; next }
+    on && /^[^[:space:]]/ { on = 0 }
+    !on { next }
+    /^  [A-Za-z_]+:/ { cur = $1; sub(/:.*/, "", cur); inlist = 0 }
+    cur != ev { next }
+    /^[[:space:]]+branches:/ {
+      if (match($0, /\[[^]]*\]/)) {
+        n = split(substr($0, RSTART + 1, RLENGTH - 2), a, ",")
+        for (i = 1; i <= n; i++) {
+          gsub(/^[[:space:]"\047]+|[[:space:]"\047]+$/, "", a[i])
+          if (a[i] != "") print a[i]
+        }
+        inlist = 0
+      } else inlist = 1
+      next
+    }
+    inlist && /^[[:space:]]+-[[:space:]]/ {
+      s = $0
+      sub(/^[[:space:]]+-[[:space:]]+/, "", s); sub(/[[:space:]]+#.*$/, "", s)
+      gsub(/^["\047]|["\047]$/, "", s)
+      print s
+      next
+    }
+    inlist { inlist = 0 }
+  '
+}
+
+toml_environments() {
+  awk '
+    function flush() { if (name != "") printf "%s|%s|%s|%s\n", name, store, theme, live }
+    { sub(/#.*$/, "") }
+    /^[[:space:]]*\[environments\.[^]]+\][[:space:]]*$/ {
+      flush()
+      name = $0
+      sub(/^[[:space:]]*\[environments\./, "", name); sub(/\][[:space:]]*$/, "", name)
+      store = ""; theme = ""; live = ""
+      next
+    }
+    /^[[:space:]]*\[/ { flush(); name = ""; next }
+    name != "" && /^[[:space:]]*(store|theme|allow-live)[[:space:]]*=/ {
+      k = $0; sub(/^[[:space:]]*/, "", k); sub(/[[:space:]]*=.*/, "", k)
+      v = $0; sub(/^[^=]*=[[:space:]]*/, "", v); sub(/[[:space:]]+$/, "", v)
+      gsub(/^["\047]|["\047]$/, "", v)
+      if (k == "store") store = v; else if (k == "theme") theme = v; else live = v
+    }
+    END { flush() }
+  '
+}
+
+environments_input() {
+  awk '
+    /^[[:space:]]*#/ { next }
+    grab {
+      match($0, /^[[:space:]]*/)
+      if (RLENGTH > indent) { sub(/^[[:space:]]+/, ""); printf " %s", $0; next }
+      grab = 0
+    }
+    /^[[:space:]]+environments:/ {
+      match($0, /^[[:space:]]*/); indent = RLENGTH
+      v = $0; sub(/^[[:space:]]*environments:[[:space:]]*/, "", v)
+      if (v ~ /^[>|][+-]?[[:space:]]*$/) v = ""
+      printf "%s", v
+      grab = 1
+    }
+  '
+}
+
+deploy_branches() { file_at "$1" "$DEPLOY_WF" | event_branches push; }
+
+is_deploy_branch() { deploy_branches "$1" | grep -qxF -- "$1"; }
+
+# Mirrors the deploy workflow: redesign blocks win over live, narrowed by its `environments` input.
+resolve_target() {
+  local branch="$1" envs line name store theme live
+  local default_store="" count=0 known="" selected="" raw json
+
+  T_MODE=""; T_ENV=""; T_STORE=""; T_THEME=""; T_PUBLISHED=""
+  envs=$(file_at "$branch" shopify.theme.toml | toml_environments)
+  [ -n "$envs" ] || die "no environments in shopify.theme.toml on $branch"
+
+  raw=$(file_at "$branch" "$DEPLOY_WF" | environments_input | sed -E 's/^[[:space:]]+|[[:space:]]+$//g')
+  if [ -n "$raw" ]; then
+    case "$raw" in
+      *"fromJSON('"*"[github.ref_name]"*)
+        json=${raw#*fromJSON(\'}; json=${json%%\')*}
+        selected=$(jq -r --arg b "$branch" '.[$b] // "unmapped-branch"' <<<"$json" 2>/dev/null) ||
+          die "can't read the branch map in $DEPLOY_WF"
+        ;;
+      *'${{'*) die "can't evaluate the environments input in $DEPLOY_WF: $raw" ;;
+      *) selected=$raw ;;
+    esac
+  fi
+
+  while IFS='|' read -r name store theme live; do
+    [ "$name" = "default" ] && default_store=$store
+    [[ "$name" =~ $REDESIGN_RE ]] || continue
+    { [ -z "$store" ] || [ "$store" = "STORE_URL" ]; } &&
+      die "[environments.$name] on $branch has no store set"
+    { [ -z "$theme" ] || [ "$theme" = "REDESIGN_THEME_ID" ]; } &&
+      die "[environments.$name] on $branch has no theme set"
+    known="$known $name"
+    if [ -n "$selected" ]; then
+      case ",$(printf '%s' "$selected" | tr -d ' ')," in *",$name,"*) ;; *) continue ;; esac
+    fi
+    count=$((count + 1))
+    T_MODE="redesign"; T_ENV=$name; T_STORE=$store; T_THEME=$theme
+    [ "$live" = "true" ] && T_PUBLISHED=true || T_PUBLISHED=false
+  done <<<"$envs"
+
+  if [ -z "$known" ]; then
+    { [ -z "$default_store" ] || [ "$default_store" = "STORE_URL" ]; } &&
+      die "[environments.default] on $branch has no store set"
+    T_MODE="live"; T_STORE=$default_store; T_PUBLISHED=true
+    return 0
+  fi
+  [ "$count" -eq 1 ] && return 0
+  [ "$count" -eq 0 ] &&
+    die "a push to $branch deploys no theme: $DEPLOY_WF selects '$selected', and shopify.theme.toml has$known"
+  die "a push to $branch deploys $count themes ($known ). Sync each one by hand."
+}
+
+target_label() { [ "$T_MODE" = "live" ] && printf 'live' || printf '%s' "$T_ENV"; }
+
+cmd_target() {
+  local branch="${1:-$(current_branch)}" preview=false deploys=false
+  need_theme_repo
+  file_at "$branch" "$PREVIEW_WF" | event_branches pull_request | grep -qxF -- "$branch" && preview=true
+  if ! is_deploy_branch "$branch"; then
+    jq -n --arg branch "$branch" --argjson preview "$preview" \
+      '{branch: $branch, deploys: false, preview_on_pr: $preview}'
+    return 0
+  fi
+  resolve_target "$branch"
+  local label; label=$(target_label)
+  jq -n --arg branch "$branch" --arg mode "$T_MODE" --arg env "$T_ENV" --arg store "$T_STORE" \
+    --arg theme "$T_THEME" --argjson published "$T_PUBLISHED" --argjson preview "$preview" \
+    --arg subject "Add latest changes from the $label theme" \
+    '{branch: $branch, deploys: true, mode: $mode,
+      environment: (if $env == "" then null else $env end),
+      store: $store,
+      theme: (if $theme == "" then null else $theme end),
+      published: $published, preview_on_pr: $preview, subject: $subject}'
+}
+
+only_sync_commits() {
+  local sha subject path dir ok
+  for sha in "$@"; do
+    subject=$(git -C "$ROOT" log -1 --format=%s "$sha")
+    [[ "$subject" =~ $SYNC_RE ]] || return 1
+    while IFS= read -r path; do
+      [ -n "$path" ] || continue
+      ok=0
+      for dir in $THEME_DIRS; do case "$path" in "$dir"/*) ok=1 ;; esac; done
+      [ "$ok" -eq 1 ] || return 1
+    done <<<"$(git -C "$ROOT" diff-tree --no-commit-id --name-only -r "$sha")"
+  done
+  return 0
+}
+
+unmarked_commits() {
+  git -C "$ROOT" log --format='  %h %s' --invert-grep --fixed-strings --grep="$SKIP_MARK" "$@"
+}
+
+undeployed_theme_commits() {
+  local deployed="$1" ref="$2" line range="$2"
+  shift 2
+  [ -n "$deployed" ] && range="$deployed..$ref"
+  # shellcheck disable=SC2086
+  git -C "$ROOT" log --format='%h %s' "$@" "$range" -- $THEME_DIRS | while IFS= read -r line; do
+    [[ "${line#* }" =~ $SYNC_RE ]] && continue
+    [ -z "$deployed" ] && [[ "${line#* }" =~ $IMPORT_RE ]] && continue
+    printf '  %s\n' "$line"
+  done
+}
+
+check_deployed() {
+  local branch="$1" ref="$2" url slug runs busy deployed pending skipped sha behind nearest=0 failed id
+  url=$(git -C "$ROOT" config --get remote.origin.url)
+  case "$url" in *github.com*) ;; *) die "origin isn't on GitHub, so the Deploy runs can't be read" ;; esac
+  slug=$(printf '%s' "$url" | sed -E 's#^.*github\.com[:/]##; s#\.git$##')
+
+  runs=$(gh run list -R "$slug" --workflow deploy.yml --branch "$branch" --limit 30 \
+    --json databaseId,headSha,status,conclusion 2>/dev/null) ||
+    die "couldn't read the Deploy runs for $branch on $slug"
+
+  busy=$(jq -r '[.[] | select(.status != "completed")][0].databaseId // empty' <<<"$runs")
+  [ -n "$busy" ] &&
+    die "a Deploy run on $branch hasn't finished, so the theme is mid-push. Wait for it (gh run watch $busy -R $slug), then run this again."
+
+  deployed=""
+  for sha in $(jq -r '.[] | select(.conclusion == "success") | .headSha' <<<"$runs"); do
+    git -C "$ROOT" merge-base --is-ancestor "$sha" "$ref" 2>/dev/null || continue
+    behind=$(git -C "$ROOT" rev-list --count "$sha..$ref")
+    if [ -z "$deployed" ] || [ "$behind" -lt "$nearest" ]; then deployed=$sha; nearest=$behind; fi
+    [ "$behind" -eq 0 ] && break
+  done
+  if [ -z "$deployed" ]; then
+    [ "$(jq 'length' <<<"$runs")" -eq 0 ] ||
+      die "no successful Deploy run found in $branch's history, so there's no telling what the theme holds"
+    # Onboarding pushes the imported theme with no deploy, so a new repo has no run until its first merge.
+    pending=$(undeployed_theme_commits "" "$ref")
+    [ -z "$pending" ] ||
+      die "$branch has never deployed, and it holds theme commits that aren't pulls from the theme, so there's no telling what the theme holds:
+$pending"
+    say "$branch has never deployed. Its theme commits are all pulls from the theme, so a pull has nothing to undo."
+    return 0
+  fi
+
+  pending=$(undeployed_theme_commits "$deployed" "$ref" --invert-grep --fixed-strings --grep="$SKIP_MARK")
+  if [ -n "$pending" ]; then
+    failed=""
+    while read -r id sha; do
+      [ -n "$sha" ] && [ "$sha" != "$deployed" ] || continue
+      git -C "$ROOT" merge-base --is-ancestor "$deployed" "$sha" 2>/dev/null || continue
+      git -C "$ROOT" merge-base --is-ancestor "$sha" "$ref" 2>/dev/null || continue
+      failed=$id
+      break
+    done <<<"$(jq -r '.[] | select(.conclusion != "success") | "\(.databaseId) \(.headSha)"' <<<"$runs")"
+    [ -z "$failed" ] ||
+      die "$branch has theme commits that haven't deployed (last successful Deploy: ${deployed:0:7}), and a Deploy run after that one failed:
+$pending
+Get them deployed first: gh run view $failed -R $slug"
+  fi
+
+  skipped=$(undeployed_theme_commits "$deployed" "$ref")
+  [ -n "$skipped" ] || return 0
+  KEEP_BASE=$deployed
+  # shellcheck disable=SC2086
+  KEEP_PATHS=$(for sha in $(awk '{ print $1 }' <<<"$skipped"); do
+    git -C "$ROOT" diff --name-only "$sha^" "$sha" -- $THEME_DIRS
+  done | sort -u)
+  say "These theme commits haven't deployed (last successful Deploy: ${deployed:0:7}):"
+  say "$skipped"
+  say "The pull keeps $branch's version of the files they changed, so they go out with the next deploy."
+}
+
+blob_at() { git -C "$ROOT" rev-parse --verify --quiet "$1:$2" || printf 'none'; }
+
+blob_in_tree() {
+  if [ -f "$ROOT/$1" ]; then git -C "$ROOT" hash-object -- "$1"; else printf 'none'; fi
+}
+
+keep_skipped_files() {
+  local path pulled kept="" clashed=""
+  while IFS= read -r path; do
+    [ -n "$path" ] || continue
+    pulled=$(blob_in_tree "$path")
+    [ "$pulled" = "$(blob_at HEAD "$path")" ] && continue
+    if [ "$pulled" != "$(blob_at "$KEEP_BASE" "$path")" ]; then
+      clashed="$clashed $path"
+    elif git -C "$ROOT" cat-file -e "HEAD:$path" 2>/dev/null; then
+      git -C "$ROOT" checkout --quiet HEAD -- "$path"
+      kept="$kept $path"
+    else
+      rm -f -- "$ROOT/$path"
+      kept="$kept $path"
+    fi
+  done <<<"$KEEP_PATHS"
+
+  if [ -n "$clashed" ]; then
+    restore_tree
+    die "the theme changed files that undeployed commits also changed ($clashed ), so neither version can be kept whole. The working tree was put back. Bring the theme's changes into the branch by hand, or get those commits deployed first."
+  fi
+  [ -z "$kept" ] || say "Kept the branch's version of:$kept"
+}
+
+restore_tree() {
+  git -C "$ROOT" reset --quiet --hard HEAD
+  # shellcheck disable=SC2086
+  git -C "$ROOT" clean -fdq -- $THEME_DIRS
+}
+
+cmd_sync() {
+  local branch="$1" feature="$2" dry="$3"
+  local label subject ref origin_ref not_deploy local_only remote_only log path dir ok dirs outside ignored sync_sha="" conflicts
+  local marker=""
+
+  need_theme_repo
+  cd "$ROOT" || die "can't enter $ROOT"
+
+  [ -e "$(git rev-parse --git-dir)/MERGE_HEAD" ] && die "a merge is already in progress"
+  [ -z "$(git status --porcelain --untracked-files=no)" ] ||
+    die "the working tree has uncommitted changes. Commit or stash them first."
+  # shellcheck disable=SC2086
+  [ -z "$(git ls-files --others --exclude-standard -- $THEME_DIRS)" ] ||
+    die "there are untracked theme files, which a sync would commit as if they came from the theme"
+
+  not_deploy="$branch isn't a deploy branch here. $DEPLOY_WF deploys from: $(deploy_branches "$(current_branch)" | paste -sd ' ' -)"
+  if ! git fetch --quiet origin "$branch" 2>/dev/null; then
+    is_deploy_branch "$branch" || die "$not_deploy"
+    die "couldn't fetch $branch from origin"
+  fi
+  origin_ref="refs/remotes/origin/$branch"
+  is_deploy_branch "$branch" || die "$not_deploy"
+
+  if [ -n "$feature" ]; then
+    [ "$feature" != "$branch" ] || die "can't merge $branch into itself"
+    git rev-parse --verify --quiet "refs/heads/$feature" >/dev/null ||
+      die "no local branch named $feature"
+  fi
+
+  resolve_target "$branch"
+  label=$(target_label)
+  subject="Add latest changes from the $label theme"
+  if [ "$T_MODE" = "live" ]; then set -- --live; else set -- -e "$T_ENV"; fi
+
+  if [ "$dry" -eq 1 ]; then
+    check_deployed "$branch" "$origin_ref"
+    say "Dry run on $branch. Nothing was changed."
+    say "  pull:    shopify theme pull $* (the $label theme on $T_STORE)"
+    [ -n "$KEEP_PATHS" ] && say "  keep:    $branch's version of $(paste -sd ' ' - <<<"$KEEP_PATHS")"
+    say "  commit:  $subject${feature:+ (not marked $SKIP_MARK)}"
+    [ -n "$feature" ] && say "  merge:   $feature into $branch, as a merge commit (not marked $SKIP_MARK)"
+    say "  no push"
+    return 0
+  fi
+
+  if [ "$(current_branch)" != "$branch" ]; then
+    git checkout --quiet "$branch" || die "couldn't check out $branch"
+  fi
+
+  local_only=$(git rev-list "$origin_ref..HEAD")
+  remote_only=$(git rev-list "HEAD..$origin_ref")
+  # shellcheck disable=SC2086
+  if [ -z "$local_only" ]; then
+    if [ -n "$remote_only" ]; then
+      git merge --quiet --ff-only "$origin_ref" || die "couldn't fast-forward $branch"
+    fi
+  elif ! only_sync_commits $local_only; then
+    [ -z "$remote_only" ] ||
+      die "local $branch and origin/$branch have diverged, and the local commits aren't all theme syncs. Sort that out by hand."
+  elif [ -n "$remote_only" ] || { [ -z "$feature" ] && [ -n "$(unmarked_commits "$origin_ref..HEAD")" ]; }; then
+    say "Dropping $(printf '%s\n' "$local_only" | wc -l | tr -d ' ') unpushed sync commit(s) on $branch; the pull will bring those changes down again."
+    git reset --quiet --hard "$origin_ref"
+  fi
+
+  if [ -z "$feature" ] && [ -z "$(unmarked_commits "$origin_ref..HEAD")" ]; then
+    # A marked head skips the Deploy run for unmarked commits under it, so mark only when there are none.
+    marker=$SKIP_MARK
+  fi
+
+  check_deployed "$branch" HEAD
+
+  say "Pulling the $label theme on $T_STORE into $branch..."
+  log=$(mktemp)
+  # No stdin, so a login or confirmation prompt fails instead of hanging.
+  if ! shopify theme pull "$@" </dev/null >"$log" 2>&1; then
+    tail -n 20 "$log" >&2
+    rm -f "$log"
+    restore_tree
+    die "shopify theme pull failed. The working tree was put back."
+  fi
+  rm -f "$log"
+
+  outside=""
+  while IFS= read -r path; do
+    [ -n "$path" ] || continue
+    ok=0
+    for dir in $THEME_DIRS; do case "$path" in "$dir"/*) ok=1 ;; esac; done
+    [ "$ok" -eq 1 ] || outside="$outside $path"
+  done <<<"$(git diff --name-only HEAD)"
+  if [ -n "$outside" ]; then
+    restore_tree
+    die "the pull changed files outside the theme folders ($outside ). The working tree was put back."
+  fi
+  # shellcheck disable=SC2086
+  ignored=$(git ls-files --others --ignored --exclude-standard -- $THEME_DIRS | grep -v -E "$CLI_SKIPS_RE")
+  if [ -n "$ignored" ]; then
+    restore_tree
+    die "the theme has files that .gitignore keeps out of the repo, so the next deploy would delete them from the theme:
+$(sed 's/^/  /' <<<"$ignored")
+The working tree was put back, except for those files. Let git track them with a !<path> line in .gitignore, or delete them from the theme if they don't belong there, then run this again."
+  fi
+  [ -z "$KEEP_PATHS" ] || keep_skipped_files
+
+  dirs=""
+  for dir in $THEME_DIRS; do [ -d "$dir" ] && dirs="$dirs $dir"; done
+  # shellcheck disable=SC2086
+  git add -A -- $dirs
+  if git diff --cached --quiet; then
+    say "Nothing new on the $label theme."
+  else
+    git commit --quiet -m "$subject" ${marker:+-m "$marker"} || die "couldn't commit the pulled changes"
+    sync_sha=$(git rev-parse --short HEAD)
+    say "Committed what came down as $sync_sha ($subject):"
+    git show --stat --format= "$sync_sha" | sed 's/^/  /'
+  fi
+
+  if [ -n "$feature" ]; then
+    # A fast-forward could leave a marked commit at the head, and merge.log would copy marked subjects in.
+    if ! git merge --quiet --no-ff --no-log --no-edit "$feature" >/dev/null 2>&1; then
+      conflicts=$(git diff --name-only --diff-filter=U | paste -sd ' ' -)
+      git merge --abort 2>/dev/null
+      die "merging $feature into $branch conflicts in: $conflicts. The merge was aborted${sync_sha:+ and the sync commit $sync_sha kept}. Merge $branch into $feature, resolve it there, and run this again."
+    fi
+    say "Merged $feature into $branch."
+  fi
+
+  ref=$(git rev-list --count "$origin_ref..HEAD")
+  if [ "$ref" -eq 0 ]; then
+    say "$branch matches origin. Nothing to push."
+  else
+    say "$branch is $ref commit(s) ahead of origin and NOT pushed:"
+    git log --format='  %h %s' "$origin_ref..HEAD"
+    [ -n "$sync_sha" ] && say "Read the sync commit before pushing: git show $sync_sha"
+    if git log -1 --format=%B HEAD | grep -qF -- "$SKIP_MARK"; then
+      say "The head commit is marked $SKIP_MARK, so pushing starts no Deploy run: git push origin $branch"
+    else
+      say "Pushing deploys to the $label theme on $T_STORE: git push origin $branch"
+    fi
+  fi
+}
+
+case "${1:-}" in
+  "" | -h | --help | help)
+    usage
+    ;;
+  target)
+    cmd_target "${2:-}"
+    ;;
+  branches)
+    is_theme_repo || exit 1
+    deploy_branches "$(current_branch)"
+    ;;
+  is-deploy-branch)
+    [ -n "${2:-}" ] || die "is-deploy-branch needs a branch"
+    is_theme_repo || exit 1
+    is_deploy_branch "$2"
+    ;;
+  -*)
+    usage >&2
+    exit 1
+    ;;
+  *)
+    branch=$1
+    shift
+    feature=""
+    dry=0
+    while [ $# -gt 0 ]; do
+      case "$1" in
+        --merge)
+          [ -n "${2:-}" ] || die "--merge needs a branch"
+          feature=$2
+          shift 2
+          ;;
+        --dry-run)
+          dry=1
+          shift
+          ;;
+        *) die "unknown argument: $1" ;;
+      esac
+    done
+    cmd_sync "$branch" "$feature" "$dry"
+    ;;
+esac
