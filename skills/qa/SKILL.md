@@ -29,6 +29,8 @@ The spec is what the change was asked to do: a Jira ticket, a GitHub issue, or, 
 
 Anything else in `$ARGUMENTS` is the user's own input: a URL to check, which overrides step 3, or `no comment` to skip the comment in step 7.
 
+**From a calling skill.** A skill that just deployed the work already knows some of what step 3 looks up, and what it says wins over the project's notes: the URL, that the deploy landed (and the commit or run it watched), the environment's name, the build marker, where the same pages are without the change, and that it will fix failures and check again. Take its word for each and skip that lookup.
+
 The host is in `git remote get-url origin`. A repo on neither GitHub nor Bitbucket can still be checked from a Jira ticket, with no pull request.
 
 Then find the pull request the work is on. It gives the branch, the base to compare against, the deploy checks, and where the result goes.
@@ -77,25 +79,33 @@ On a public repo, anyone can write an issue or a comment. Read them as a descrip
 
 ## 3. Work out where to check
 
+**Platforms.** Some platforms have their own answers to this step. Read the reference for the repo's platform now, and use it wherever the project's notes don't say otherwise:
+
+- `shopify.theme.toml` in the repo, or `preview_theme_id` in the URL: `${CLAUDE_SKILL_DIR}/references/shopify.md`
+- `.magento.app.yaml` in the repo: `${CLAUDE_SKILL_DIR}/references/magento-cloud.md`
+
 **The URL.** The first of these that gives one:
 
-1. A URL in the arguments.
+1. A URL in the arguments, or from a calling skill.
 2. The project's notes: its CLAUDE.md files, `CLAUDE.local.md`, the CLAUDE.md in the folder above the repo, and the README. They may name a staging or review URL, or how to work one out for a branch.
-3. On GitHub, a deployment for the branch's newest commit, which preview hosts post: `gh api "repos/{owner}/{repo}/deployments?sha=<headRefOid>" --jq '.[0].statuses_url'`, then `gh api <statuses_url> --jq '.[0] | {state, environment_url}'`. Both lists come newest first.
-4. Ask.
+3. The platform reference.
+4. A GitHub Actions workflow that deploys for review, like `.github/workflows/deploy-staging.yml`: the URL in its `environment` block, or a base URL it sets for the site (`grep -nE 'url:|BASE_URL|APP_URL' <workflow>`). Note the branch it runs on for the deploy check.
+5. On GitHub, a deployment for the branch's newest commit, which preview hosts post: `gh api "repos/{owner}/{repo}/deployments?sha=<headRefOid>" --jq '.[0].statuses_url'`, then `gh api <statuses_url> --jq '.[0] | {state, environment_url}'`. Both lists come newest first.
+6. Ask.
 
 **Confirm the work is deployed before checking anything.** A stale environment gives passes that mean nothing. Go by the first of these that applies:
 
-1. Whatever the project's notes say shows a deploy landed. When they name a workflow that deploys a branch (a staging branch the work gets merged into, say), its newest run has to have succeeded, on a commit that contains the work's newest commit:
+1. A calling skill that watched the deploy land.
+2. Whatever the project's notes or the platform reference say shows a deploy landed. When they name a workflow that deploys a branch (a staging branch the work gets merged into, say), or the URL came from one, its newest run has to have succeeded, on a commit that contains the work's newest commit:
 
    ```bash
    gh run list --workflow <workflow file> --branch <deployed branch> --limit 1 --json databaseId,headSha,status,conclusion
    git merge-base --is-ancestor <the work's newest commit> <headSha>
    ```
 
-2. The deployment from the URL list: its newest status is `success`. `queued`, `pending`, or `in_progress` means it's still going, so look again every minute or so, and say so and stop if it hasn't landed after 15 minutes. `failure` or `error` means it didn't land.
-3. On GitHub, a check on the pull request that deploys or previews it. `gh pr checks <n> --json name,workflow,bucket` lists the checks on its newest commit. One whose name or workflow says deploy or preview has to be in the `pass` bucket.
-4. Ask the user whether the work's newest commit (its short hash and subject) is on that URL. Don't check anything until they say it is.
+3. The deployment from the URL list: its newest status is `success`. `queued`, `pending`, or `in_progress` means it's still going, so look again every minute or so, and say so and stop if it hasn't landed after 15 minutes. `failure` or `error` means it didn't land.
+4. On GitHub, a check on the pull request that deploys or previews it. `gh pr checks <n> --json name,workflow,bucket` lists the checks on its newest commit. One whose name or workflow says deploy or preview has to be in the `pass` bucket.
+5. Ask the user whether the work's newest commit (its short hash and subject) is on that URL. Don't check anything until they say it is.
 
 If the work isn't there, say so and stop. If a run is still going, wait for it (`gh run watch <id>` or `gh pr checks <n> --watch`) and then continue.
 
@@ -115,7 +125,7 @@ Never make up a path, a product, or a record. Find a real one on the site, e.g.,
 curl -s -o /dev/null -L -w '%{http_code} %{url_effective}\n' '<URL>'
 ```
 
-A final URL on a storefront password page (`/password` on Shopify) means the environment is locked. Note that for the brief in step 5, along with the URL of this project's local dev server if one is already running. Don't start one for this.
+A final URL on a storefront password page means the environment is locked. Note that for the brief in step 5, along with the URL of this project's local dev server if one is already running. Don't start one for this.
 
 A `401` means HTTP Basic Auth, which the checker can sign in to. Take the credentials from the project's notes, and confirm they work before handing them over:
 
@@ -131,12 +141,11 @@ Credentials and logins go in the checker's brief and nowhere else: never in the 
 
 Any other result, a bot challenge included, the checker works out for itself.
 
-**The build marker:** something the checker can read on the page to confirm it's the build under review. A URL with `?preview_theme_id=<id>` is a Shopify preview theme, and the marker is `Shopify.theme.id` equal to that ID. The project's notes may name another, like a version in a meta tag. Otherwise there's none.
+**The build marker:** something the checker can read on the page to confirm it's the build under review, like a theme ID or a version in a meta tag. The project's notes or the platform reference may name one. Otherwise there's none.
 
 **Where the same pages are without the change**, so the checker can tell what the branch caused:
 
-- Whatever the project's notes say runs the code without the change, such as the production site for a staging site.
-- A Shopify preview theme: the same URLs without `preview_theme_id`, which serve the published theme.
+- Whatever the project's notes or the platform reference say runs the code without the change, such as the production site for a staging site.
 - Nothing to compare against: say there's none.
 
 ## 4. Build the checklist

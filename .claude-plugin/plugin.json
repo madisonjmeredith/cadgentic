@@ -1,7 +1,7 @@
 {
   "name": "cadgentic",
   "displayName": "Cadgentic",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Workflow skills for Claude Code: commits, pull requests, issues, Jira tickets and docs passes written to one house style, QA of deployed work the way a reviewer checks it, a hook that keeps them in use, and SVG and image optimization.",
   "author": {
     "name": "Madison Meredith",
