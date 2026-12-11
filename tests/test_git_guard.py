@@ -26,6 +26,20 @@ def make_repo(path, email, branch):
     sh(path, "git", "commit", "-q", "--allow-empty", "-m", "init")
 
 
+def make_theme_repo(path, checked_out):
+    make_repo(path, "dev@personal.test", "main")
+    os.makedirs(os.path.join(path, ".github", "workflows"))
+    with open(os.path.join(path, "shopify.theme.toml"), "w") as f:
+        f.write('[environments.default]\nstore = "example.myshopify.com"\n')
+    with open(os.path.join(path, ".github", "workflows", "deploy.yml"), "w") as f:
+        f.write("name: Deploy\non:\n  push:\n    branches: [main, staging]\njobs: {}\n")
+    sh(path, "git", "add", "-A")
+    sh(path, "git", "commit", "-q", "-m", "theme")
+    sh(path, "git", "branch", "staging")
+    sh(path, "git", "branch", "feature/x")
+    sh(path, "git", "checkout", "-q", checked_out)
+
+
 class GitGuardTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -35,10 +49,14 @@ class GitGuardTest(unittest.TestCase):
         cls.work_main = os.path.join(root, "work-main")
         cls.work_feature = os.path.join(root, "work-feature")
         cls.outside = os.path.join(root, "outside")
+        cls.theme = os.path.join(root, "theme")
+        cls.theme_feature = os.path.join(root, "theme-feature")
         make_repo(cls.personal, "dev@personal.test", "main")
         make_repo(cls.work_main, "dev@example.test", "main")
         make_repo(cls.work_feature, "dev@example.test", "feature/ABC-123")
         os.makedirs(cls.outside)
+        make_theme_repo(cls.theme, "main")
+        make_theme_repo(cls.theme_feature, "feature/x")
 
         def transcript(name, *entries):
             path = os.path.join(root, f"{name}.jsonl")
@@ -165,6 +183,25 @@ class GitGuardTest(unittest.TestCase):
         self.assertIsNone(self.bash(self.work_feature, "CLAUDE_SKILL=pull-request gh pr create --title x"))
         self.assertIsNone(self.bash(self.personal, "gh pr create --title x"))
 
+    def test_merges_into_a_theme_deploy_branch(self):
+        t = self.theme
+        self.assertDenied(self.bash(t, f"{G} merge feature/x"), "cadgentic:theme-sync")
+        self.assertDenied(self.bash(t, f"{G} checkout staging && {G} merge feature/x"), "Merging into staging")
+        self.assertDenied(self.bash(self.theme_feature, f"{G} checkout main && {G} merge feature/x"), "Merging into main")
+        self.assertDenied(self.bash(self.outside, f"{G} -C {t} merge feature/x"), "cadgentic:theme-sync")
+        self.assertDenied(self.bash(t, f"{G} pull --rebase origin refs/heads/feature/x"), "Pulling feature/x into main")
+        for command in (f"{G} merge --abort", f"{G} merge --quit", f"{G} pull", f"{G} pull origin main",
+                        f"{G} switch feature/x && {G} merge main", f"{G} checkout -b feature/y && {G} merge main"):
+            self.assertIsNone(self.bash(t, command), command)
+        self.assertIsNone(self.bash(self.theme_feature, f"{G} merge main"))
+        self.assertIsNone(self.bash(self.personal, f"{G} merge feature/x"))
+
+    def test_gh_pr_merge_on_theme_repos(self):
+        self.assertDenied(self.bash(self.theme, "gh pr merge 1 --merge"), "cadgentic:theme-sync")
+        self.assertDenied(self.bash(self.theme_feature, "gh pr -R a/b merge 1"), "gh pr merge")
+        self.assertIsNone(self.bash(self.personal, "gh pr merge 1"))
+        self.assertIsNone(self.bash(self.theme, "gh pr view 1"))
+
     def test_bitbucket_pull_requests(self):
         create = {"tool_name": "mcp__bb__createBitbucketRepoPullRequest", "tool_input": {}, "cwd": self.outside}
         self.assertDenied(self.run_guard({**create, "transcript_path": self.none}), "cadgentic:pull-request")
@@ -182,6 +219,8 @@ class GitGuardTest(unittest.TestCase):
         self.assertIsNone(self.bash(self.outside, "gh issue create", enforce_skills="false"))
         merge = {"tool_name": "mcp__bitbucket__mergeBitbucketRepoPullRequest", "tool_input": {}, "cwd": self.outside}
         self.assertIsNone(self.run_guard(merge, enforce_skills="false"))
+        self.assertIsNone(self.bash(self.theme, f"{G} merge feature/x", enforce_skills="false"))
+        self.assertIsNone(self.bash(self.theme, "gh pr merge 1", enforce_skills="false"))
         self.assertDenied(self.bash(self.personal, f"{G} {CM} -m x", enforce_skills="true"), "cadgentic:commit")
 
     def test_lowercase_option_names(self):

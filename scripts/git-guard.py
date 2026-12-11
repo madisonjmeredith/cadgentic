@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""PreToolUse guard that keeps commits, pull requests, and issues going through Cadgentic's skills."""
+"""PreToolUse guard that keeps commits, pull requests, issues, and theme merges going through Cadgentic's skills."""
 import functools
 import json
 import os
@@ -9,7 +9,10 @@ import sys
 from datetime import datetime, timezone
 
 HOME = os.path.expanduser("~")
-PLUGIN_JSON = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".claude-plugin", "plugin.json")
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PLUGIN_JSON = os.path.join(ROOT, ".claude-plugin", "plugin.json")
+THEME_SYNC = os.path.join(ROOT, "skills", "theme-sync", "theme-sync")
+THEME_FILES = ("shopify.theme.toml", os.path.join(".github", "workflows", "deploy.yml"))
 
 PUNCT = "();<>|&\n"
 GIT_VALUE_OPTS = {"-C", "-c", "--git-dir", "--work-tree", "--namespace", "--config-env", "--super-prefix"}
@@ -188,15 +191,39 @@ def parse_gh(args):
     return group, (args[j] if j < len(args) else "")
 
 
-@functools.lru_cache(maxsize=None)
-def git(path, *args):
+def run(cwd, *argv, timeout=5):
     import subprocess
 
     try:
-        r = subprocess.run(["git", "-C", path, *args], capture_output=True, text=True, timeout=5)
+        return subprocess.run(argv, cwd=cwd, capture_output=True, text=True, timeout=timeout)
     except (OSError, subprocess.SubprocessError):
         return None
-    return r.stdout.strip() if r.returncode == 0 else None
+
+
+@functools.lru_cache(maxsize=None)
+def git(path, *args):
+    r = run(None, "git", "-C", path, *args)
+    return r.stdout.strip() if r and r.returncode == 0 else None
+
+
+def current_branch(top, checked_out):
+    for target, branch in reversed(checked_out):
+        if git(target, "rev-parse", "--show-toplevel") == top:
+            return branch
+    return git(top, "rev-parse", "--abbrev-ref", "HEAD")
+
+
+def theme_repo(path):
+    top = git(path, "rev-parse", "--show-toplevel")
+    if top and all(os.path.isfile(os.path.join(top, f)) for f in THEME_FILES):
+        return top
+    return None
+
+
+@functools.lru_cache(maxsize=None)
+def is_deploy_branch(top, branch):
+    r = run(top, THEME_SYNC, "is-deploy-branch", branch, timeout=10)
+    return branch == "main" if r is None else r.returncode == 0
 
 
 def is_work(path):
@@ -254,6 +281,14 @@ BITBUCKET_PR_SKILL = use_skill("Creating a Bitbucket pull request directly is bl
 
 BITBUCKET_MERGE_MSG = """Merging or approving a pull request is blocked: Cadgentic leaves every pull request open for a person to review and merge. Don't look for another way to do it; tell the user it's ready instead."""
 
+THEME_SYNC_HOW = """Invoke the `cadgentic:theme-sync` skill instead (skill: "cadgentic:theme-sync", args: "<deploy-branch> --merge <branch>"). It pulls the theme the branch deploys to, commits what came down, then merges. It never pushes: read what it reports, then push.
+
+If it refuses, do what its message says. Don't bring the branch in another way (a cherry-pick, a rebase, a reset, or a merge on GitHub)."""
+
+PR_MERGE_MSG = f"""A `gh pr merge` is blocked on a Shopify theme repo. GitHub merges on its side, where nothing pulls the theme first, so the deploy would write over changes made in the theme editor that aren't in git.
+
+{THEME_SYNC_HOW}"""
+
 ISSUE_SKILL = use_skill("A raw `gh issue create` is blocked", "issue", "issue",
                         "confirms the target repo, checks for duplicates, follows the repo's template and labels, "
                         "and files the issue")
@@ -285,19 +320,58 @@ Create a branch first:
         reasons.append(COMMIT_STALE)
 
 
+def check_into_deploy_branch(kind, args, target, checked_out, reasons):
+    if "--abort" in args or "--quit" in args:
+        return
+    pulled = None
+    if kind == "pull":
+        refs = [a for a in args if not a.startswith("-")]
+        if len(refs) < 2:
+            return
+        pulled = refs[1].removeprefix("refs/heads/")
+    top = theme_repo(target)
+    if top is None:
+        return
+    receiving = current_branch(top, checked_out)
+    if not receiving or pulled == receiving or not is_deploy_branch(top, receiving):
+        return
+    what = f"Pulling {pulled} into {receiving}" if pulled else f"Merging into {receiving}"
+    reasons.append(f"""{what} is blocked: {receiving} is a deploy branch on this Shopify theme repo. A push to it writes over the theme, so changes made in the theme editor that aren't in git would be lost.
+
+{THEME_SYNC_HOW}""")
+
+
+def record_checkout(args, target, checked_out):
+    for i, a in enumerate(args):
+        if a == "--":
+            return
+        if a in ("-b", "-B", "-c", "-C", "--orphan") and i + 1 < len(args):
+            checked_out.append((target, args[i + 1]))
+            return
+        if not a.startswith("-"):
+            checked_out.append((target, a))
+            return
+
+
 def check_bash(command, cwd, transcript):
-    reasons = []
+    reasons, checked_out = [], []
     for prog, args, here, variables in simple_commands(tokenize(command), cwd):
         if prog == "git":
             sub, rest, target = parse_git(args, here, variables)
             if sub == "commit":
                 check_commit(rest, target, command, transcript, reasons)
+            elif sub in ("merge", "pull"):
+                check_into_deploy_branch(sub, rest, target, checked_out, reasons)
+            elif sub in ("checkout", "switch"):
+                record_checkout(rest, target, checked_out)
             continue
         group, sub = parse_gh(args)
         if group == "issue" and sub in ("create", "new") and not marker(command, "issue"):
             reasons.append(ISSUE_SKILL)
         elif group == "pr" and sub in ("create", "new") and not marker(command, "pull-request") and is_work(here):
             reasons.append(PR_SKILL)
+        elif group == "pr" and sub == "merge" and theme_repo(here):
+            reasons.append(PR_MERGE_MSG)
     return list(dict.fromkeys(reasons))
 
 
