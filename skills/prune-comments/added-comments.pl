@@ -22,7 +22,16 @@ my $directive = qr{eslint|prettier-ignore|stylelint-|\@ts-|phpcs:|phpstan|psalm|
                    c8\signore|rubocop:|noqa|pylint:|type:\s*ignore|fmt:\s*(on|off)|theme-check-(dis|en)able|
                    \@license|\@preserve|^\s*/\*!|webpackChunkName|\@vite-ignore|^\s*\#!|-\*-\s*coding}x;
 
-my ($file, $line, %hash_ok, %slash_ok, $in_block, $closer);
+my @blocks = (
+    [qr{^\s*/\*(.*)},                     qr{\*/}],
+    [qr{^\s*<!--(.*)},                    qr{-->}],
+    [qr{^\s*\{%-?\s*comment\s*-?%\}(.*)}, qr{endcomment}],
+    [qr{^\s*\{\{!?--(.*)},                qr{--\}\}}],
+    [qr{^\s*\{#(.*)},                     qr{#\}}],
+);
+my @docstrings = ([qr{^\s*[rRuU]?"""(.*)}, qr{"""}], [qr{^\s*[rRuU]?'''(.*)}, qr{'''}]);
+
+my ($file, $line, %hash_ok, %slash_ok, @openers, $in_block, $closer);
 
 sub skip_file {
     my $f = shift;
@@ -36,6 +45,7 @@ sub set_file {
     $ext = lc($ext // '');
     $hash_ok{$file}  = $ext !~ /^(css|scss|less)$/;
     $slash_ok{$file} = $ext ne 'css';
+    @openers = (@blocks, $ext eq 'py' ? @docstrings : ());
     $in_block = 0;
 }
 
@@ -45,11 +55,10 @@ sub is_comment {
         $in_block = 0 if $l =~ $closer;
         return 1;
     }
-    if ($l =~ m{^\s*(/\*|<!--|\{%-?\s*comment\s*-?%\}|\{\{!?--|\{#)}) {
-        my $o = $1;
-        $closer = $o =~ m{^/} ? qr{\*/} : $o =~ /^</ ? qr{-->}
-                : $o =~ /comment/ ? qr{endcomment} : $o =~ /^\{\{/ ? qr{--\}\}} : qr{#\}};
-        (my $rest = $l) =~ s{^\s*\Q$o\E}{};
+    for (@openers) {
+        my ($open, $close) = @$_;
+        my ($rest) = $l =~ $open or next;
+        $closer = $close;
         $in_block = $rest !~ $closer;
         return 1;
     }

@@ -9,7 +9,7 @@ claude plugin validate --strict .
 claude --plugin-dir .    # a session with this working copy loaded, no install needed
 node --test tests/    # installs sharp into a temp folder; CADGENTIC_DEPS points it at another
 node --test --test-name-pattern='cdn' tests/    # one image test
-python3 -m unittest discover -s tests -p 'test_*.py'    # the hook
+python3 -m unittest discover -s tests -p 'test_*.py'    # the hook and the comment finder
 python3 -m unittest tests.test_git_guard.GitGuardTest.test_off_switch    # one hook test
 ```
 
