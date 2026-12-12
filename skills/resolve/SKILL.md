@@ -119,7 +119,7 @@ This step runs once the work is pushed, on a follow-up run too.
 
    If it stops, stop with what it said. If it says it has no deploy for this repo, carry on to the next item.
 2. **Otherwise, the project's own steps.** Look for a "Deploying for review" section in the project's `CLAUDE.md`, the one in the repo or the one in the folder above it. Read the whole section, then follow its steps in order, as written:
-   - When it names the base branch as the branch to review on, merging the work into it and pushing is the deploy. Go ahead with it.
+   - When it names the base branch as the branch to review on, merging the work into it and pushing is the deploy. Go ahead with it. Put `CLAUDE_SKILL=resolve` in front of that merge, and in front of a push onto the base branch from any other ref (`HEAD:<base>`, say). Cadgentic's hook blocks either one on a work project's protected branch without it.
    - When a step is a command that deploys over SSH, run that command and nothing else on the server. Never open an SSH session of your own, whether to look around or to fix a deploy.
    - Settle a merge conflict only the way the section says to. Where it doesn't say, run `git merge --abort`, check the work's branch back out, and stop.
    - If a step fails, stop and report it with that step's output. The review site may be partly updated.

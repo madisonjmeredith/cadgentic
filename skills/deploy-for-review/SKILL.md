@@ -104,8 +104,10 @@ Never push the base branch and never merge into it. That's going live, which is 
    git fetch origin
    git checkout staging
    git merge --ff-only origin/staging
-   git merge --no-ff --no-edit <branch>
+   CLAUDE_SKILL=deploy-for-review git merge --no-ff --no-edit <branch>
    ```
+
+   Keep the `CLAUDE_SKILL=deploy-for-review` prefix. Cadgentic's hook blocks a merge into a protected branch on a work project without it, and teams often protect `staging`.
 
    If `staging` won't fast-forward, the local branch holds commits that were never pushed. Check the work's branch back out, and stop.
 2. If the merge conflicts, run `git merge --abort`, check the work's branch back out, and stop. The conflict is with someone else's work on staging, which is the user's to sort out. Never settle it by merging `staging` into the work's branch. `staging` holds work that hasn't gone live, and the pull request would carry all of it.
@@ -120,7 +122,7 @@ Never push the base branch and never merge into it. That's going live, which is 
 
 5. If the run fails, stop and report it with the failing step's log (`gh run view <id> --log-failed`). Staging may be partly updated, and other people review their work there.
 
-No script or hook guards these merges the way `theme-sync` guards a theme's. The rules are the ones above: the work's branch goes into `staging`, `staging` never goes into the work's branch, and nothing goes into the base branch.
+Cadgentic's hook only checks that the merge carries this skill's prefix. Unlike `theme-sync` with a theme's merges, it doesn't check which way the merge goes. The rules are the ones above: the work's branch goes into `staging`, `staging` never goes into the work's branch, and nothing goes into the base branch.
 
 **Report:** the staging run you watched and the merge commit it deployed. `cadgentic:qa` finds the URL in the project's notes or the deploy workflow.
 
@@ -144,8 +146,8 @@ Never push the base branch and never merge into it, on `origin` or on the Cloud 
 
    The first merge brings in commits Cloud made on its own side, and does nothing when there are none.
 2. If either merge conflicts, run `git merge --abort`, remove the worktree, and stop. The conflict is with someone else's work on staging, which is the user's to sort out. Never settle it by merging `staging` into the work's branch. `staging` holds work that hasn't gone live, and the pull request would carry all of it.
-3. Push to `origin` from the worktree: `git push origin HEAD:staging`. If the push is rejected because `staging` moved, fetch, merge the remote's copy in (`git merge --no-edit origin/staging`), and push again.
-4. Push to the Cloud remote: `git push <cloud> HEAD:staging`. This push is the deploy. It prints the build and deploy log and only returns when the deploy ends. That's often 10 minutes or more, even for a small change, which is longer than a foreground command gets. Run it in the background, on its own, with nothing piped after it, and end the turn. It reports back when it's done.
+3. Push to `origin` from the worktree: `CLAUDE_SKILL=deploy-for-review git push origin HEAD:staging`. Keep the prefix on both pushes. Cadgentic's hook blocks pushing anything but a branch's own local copy onto a protected branch without it. If the push is rejected because `staging` moved, fetch, merge the remote's copy in (`git merge --no-edit origin/staging`), and push again.
+4. Push to the Cloud remote: `CLAUDE_SKILL=deploy-for-review git push <cloud> HEAD:staging`. This push is the deploy. It prints the build and deploy log and only returns when the deploy ends. That's often 10 minutes or more, even for a small change, which is longer than a foreground command gets. Run it in the background, on its own, with nothing piped after it, and end the turn. It reports back when it's done.
    - If it's rejected because Cloud's `staging` moved, fetch that copy (`git fetch <cloud> staging`), merge it in (`git merge --no-edit <cloud>/staging`), and push to `origin` and then to the Cloud remote again. Never force a push to either remote.
 5. Read the whole output when the push returns. Unless it was rejected, the worktree has done its job, so remove it from the repo: `git worktree remove <dir>`. Then go by what the output says, not by the exit code, which may not say whether the deploy worked.
    - `Deployment completed` means the deploy landed.

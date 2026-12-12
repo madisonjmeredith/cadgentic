@@ -53,6 +53,9 @@ class GitGuardTest(unittest.TestCase):
         cls.theme_feature = os.path.join(root, "theme-feature")
         make_repo(cls.personal, "dev@personal.test", "main")
         make_repo(cls.work_main, "dev@example.test", "main")
+        sh(cls.work_main, "git", "branch", "feature/ABC-123")
+        sh(cls.work_main, "git", "remote", "add", "origin", "https://example.test/owner/repo.git")
+        sh(cls.work_main, "git", "update-ref", "refs/remotes/origin/main", "HEAD")
         make_repo(cls.work_feature, "dev@example.test", "feature/ABC-123")
         sh(cls.work_feature, "git", "branch", "main")
         os.makedirs(cls.outside)
@@ -86,6 +89,8 @@ class GitGuardTest(unittest.TestCase):
             f.write('{"type": "assistant", "message": {"content": "commit"\nnot json at all commit\n')
         cls.pr_skill = transcript("pr", skill("cadgentic:pull-request", PAST))
         cls.pr_typed = transcript("pr-typed", typed("cadgentic:pull-request", PAST))
+        cls.go_live = transcript("go-live", typed("cadgentic:go-live", PAST))
+        cls.deploy = transcript("deploy", skill("cadgentic:deploy-for-review", PAST))
 
     @classmethod
     def tearDownClass(cls):
@@ -178,6 +183,50 @@ class GitGuardTest(unittest.TestCase):
                           "protected branch feature/ABC-123")
         self.assertDenied(self.bash(self.work_main, command, self.fresh, work_email_domain="@EXAMPLE.test"), "protected")
 
+    def test_pushes_onto_protected_branches(self):
+        f, m = self.work_feature, self.work_main
+        for command in ("git push origin HEAD:main", "git push origin feature/ABC-123:refs/heads/main",
+                        "git push -o ci.skip origin @:main"):
+            self.assertDenied(self.bash(f, command), "push feature/ABC-123 to the protected branch main")
+        for command in ("git push -f origin main", "git push --force-with-lease origin main", "git push -uf origin main",
+                        "git push origin +main", "git push --all --force origin"):
+            self.assertDenied(self.bash(m, command), "force push the protected branch main")
+        for command in ("git push origin :main", "git push origin --delete main", "git push -d origin refs/heads/main"):
+            self.assertDenied(self.bash(m, command), "delete the protected branch main")
+        for command in ("git push", "git push -u origin feature/ABC-123", "git push origin HEAD",
+                        "git push --force origin feature/ABC-123", "git switch main && git push origin HEAD:main"):
+            self.assertIsNone(self.bash(f, command), command)
+        for command in ("git push", "git push origin main", "git push origin HEAD:main", "git push --all origin"):
+            self.assertIsNone(self.bash(m, command), command)
+        self.assertIsNone(self.bash(self.personal, "git push origin HEAD:main"))
+
+    def test_branch_writes_on_protected_branches(self):
+        m = self.work_main
+        for command, verb in (("git merge feature/ABC-123", "merge into"), ("git cherry-pick abc123", "cherry-pick onto"),
+                              ("git revert abc123", "revert a commit on"), ("git am fix.patch", "apply patches to"),
+                              ("git pull origin feature/ABC-123", "pull into"),
+                              ("git pull --rebase origin feature/ABC-123", "pull into")):
+            self.assertDenied(self.bash(m, command), f"{verb} the protected branch main")
+        self.assertDenied(self.bash(self.work_feature, "git switch main && git merge feature/ABC-123"), "merge into")
+        for command in ("git merge origin/main", "git merge --ff-only refs/remotes/origin/main",
+                        "git merge -m \"sync\" origin/main", "git merge", "git merge --abort", "git cherry-pick --quit",
+                        "git pull", "git pull origin main", "git switch feature/ABC-123 && git merge main"):
+            self.assertIsNone(self.bash(m, command), command)
+        self.assertIsNone(self.bash(self.work_feature, "git merge main"))
+        self.assertIsNone(self.bash(self.personal, "git merge feature/x"))
+
+    def test_deploy_skills_land_on_protected_branches(self):
+        merge = "git merge --no-edit feature/ABC-123"
+        self.assertIsNone(self.bash(self.work_main, f"CLAUDE_SKILL=go-live {merge}", self.go_live))
+        self.assertIsNone(self.bash(self.work_main, f"CLAUDE_SKILL=go-live {merge}", "/nonexistent.jsonl"))
+        self.assertDenied(self.bash(self.work_main, f"CLAUDE_SKILL=go-live {merge}", self.none), "merge into")
+        self.assertDenied(self.bash(self.work_main, f"CLAUDE_SKILL=commit {merge}", self.go_live), "merge into")
+        push = "git push origin HEAD:main"
+        self.assertIsNone(self.bash(self.work_feature, f"CLAUDE_SKILL=deploy-for-review {push}", self.deploy))
+        self.assertDenied(self.bash(self.work_feature, f"CLAUDE_SKILL=deploy-for-review {push}", self.go_live), "push")
+        self.assertDenied(self.bash(self.work_feature, f"CLAUDE_SKILL=deploy-for-review {push} --force", self.deploy),
+                          "force push")
+
     def test_issues_need_the_marker_everywhere(self):
         self.assertDenied(self.bash(self.outside, "gh issue create --title x"), "cadgentic:issue")
         self.assertDenied(self.bash(self.personal, "gh issue -R a/b new"), "cadgentic:issue")
@@ -236,6 +285,7 @@ class GitGuardTest(unittest.TestCase):
         self.assertIsNone(self.run_guard(merge, enforce_skills="false"))
         self.assertIsNone(self.bash(self.theme, f"{G} merge feature/x", enforce_skills="false"))
         self.assertIsNone(self.bash(self.theme, "gh pr merge 1", enforce_skills="false"))
+        self.assertIsNone(self.bash(self.work_feature, "git push origin HEAD:main", enforce_skills="false"))
         self.assertDenied(self.bash(self.personal, f"{G} {CM} -m x", enforce_skills="true"), "cadgentic:commit")
 
     def test_lowercase_option_names(self):

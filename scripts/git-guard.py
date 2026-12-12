@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""PreToolUse guard that keeps commits, pull requests, issues, and theme merges going through Cadgentic's skills."""
+"""PreToolUse guard that keeps commits, pull requests, issues, and theme merges going through Cadgentic's skills
+and work projects' changes off their protected branches."""
 import functools
 import json
 import os
@@ -23,6 +24,11 @@ ASSIGN = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
 HEREDOC = re.compile(r"<<(-?)[ \t]*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\2")
 VAR = re.compile(r"\$(?:\{([A-Za-z_][A-Za-z0-9_]*)\}|([A-Za-z_][A-Za-z0-9_]*))")
 BITBUCKET_PR = re.compile(r"^mcp__.+__(create|merge|approve)BitbucketRepoPullRequest$")
+DEPLOYERS = ("go-live", "deploy-for-review", "resolve")
+MERGE_VALUE_OPTS = {"-m", "-F", "-s", "-X", "--message", "--file", "--strategy", "--strategy-option", "--into-name"}
+PUSH_VALUE_OPTS = {"-o", "--push-option", "--repo", "--receive-pack", "--exec"}
+WRITES = {"merge": "merge into", "pull": "pull into", "cherry-pick": "cherry-pick onto",
+          "revert": "revert a commit on", "am": "apply patches to"}
 
 
 @functools.lru_cache(maxsize=None)
@@ -195,6 +201,18 @@ def approves(args):
     return any(a in ("-a", "--approve") or a.startswith("--approve=") for a in args)
 
 
+def positional(args, value_opts):
+    out, skip = [], False
+    for a in args:
+        if skip:
+            skip = False
+        elif a in value_opts:
+            skip = True
+        elif not a.startswith("-"):
+            out.append(a)
+    return out
+
+
 def run(cwd, *argv, timeout=5):
     import subprocess
 
@@ -238,6 +256,22 @@ def is_work(path):
     return (git(path, "config", "user.email") or "").lower().endswith("@" + domain)
 
 
+def protected_names():
+    return [b.strip() for b in option("protected_branches").split(",") if b.strip()]
+
+
+def protected(path):
+    return protected_names() if is_work(path) else []
+
+
+def own_copy(top, ref, branch):
+    """True when ref names branch itself or a remote's copy of it."""
+    if ref.removeprefix("refs/heads/") == branch:
+        return True
+    remote, _, name = ref.removeprefix("refs/remotes/").partition("/")
+    return name == branch and remote in (git(top, "remote") or "").split()
+
+
 @functools.lru_cache(maxsize=None)
 def last_skill_time(transcript, skill):
     """Epoch seconds when the session last ran cadgentic:<skill> (or a skill named plain <skill>), or None."""
@@ -263,6 +297,21 @@ def last_skill_time(transcript, skill):
             if ran:
                 last = when.replace(tzinfo=timezone.utc).timestamp()
     return last
+
+
+def deploying(raw, transcript):
+    """True when the command comes from a skill that lands work on a protected branch on purpose."""
+    return any(marker(raw, s) and (transcript is None or last_skill_time(transcript, s)) for s in DEPLOYERS)
+
+
+def protected_msg(what, branch, then=""):
+    msg = f"Refusing to {what} the protected branch {branch} on a work project. Work reaches {branch} through a pull request."
+    return f"{msg}\n\n{then}" if then else msg
+
+
+def new_branch(target):
+    return f"""Create a branch first:
+  git -C "{target}" switch -c feature/<name>"""
 
 
 def use_skill(blocked, skill, noun, does):
@@ -304,14 +353,11 @@ def check_commit(args, target, raw, transcript, checked_out, reasons):
     if top is None:
         return
 
-    if is_work(target):
-        protected = [b.strip() for b in option("protected_branches").split(",") if b.strip()]
+    branches = protected(target)
+    if branches:
         branch = current_branch(top, checked_out)
-        if branch in protected:
-            reasons.append(f"""Refusing to commit to the protected branch {branch} on a work project.
-
-Create a branch first:
-  git -C "{target}" switch -c feature/<name>""")
+        if branch in branches:
+            reasons.append(protected_msg("commit to", branch, new_branch(target)))
 
     if any(a == "--amend" or a.startswith("--fixup") or a.startswith("--squash") for a in args):
         return
@@ -327,24 +373,73 @@ Create a branch first:
 
 
 def check_into_deploy_branch(kind, args, target, checked_out, reasons):
-    if "--abort" in args or "--quit" in args:
-        return
     pulled = None
     if kind == "pull":
-        refs = [a for a in args if not a.startswith("-")]
+        refs = positional(args, MERGE_VALUE_OPTS)
         if len(refs) < 2:
-            return
+            return False
         pulled = refs[1].removeprefix("refs/heads/")
     top = theme_repo(target)
     if top is None:
-        return
+        return False
     receiving = current_branch(top, checked_out)
     if not receiving or pulled == receiving or not is_deploy_branch(top, receiving):
-        return
+        return False
     what = f"Pulling {pulled} into {receiving}" if pulled else f"Merging into {receiving}"
     reasons.append(f"""{what} is blocked: {receiving} is a deploy branch on this Shopify theme repo. A push to it writes over the theme, so changes made in the theme editor that aren't in git would be lost.
 
 {THEME_SYNC_HOW}""")
+    return True
+
+
+def check_into_protected(sub, args, target, raw, transcript, checked_out, reasons):
+    refs = positional(args, MERGE_VALUE_OPTS)
+    if (sub == "merge" and not refs) or (sub == "pull" and len(refs) < 2):
+        return
+    branches = protected(target)
+    if not branches:
+        return
+    top = git(target, "rev-parse", "--show-toplevel")
+    branch = current_branch(top, checked_out)
+    if branch not in branches:
+        return
+    if sub == "merge" and all(own_copy(top, ref, branch) for ref in refs):
+        return
+    if sub == "pull" and all(ref.removeprefix("refs/heads/") == branch for ref in refs[1:]):
+        return
+    if not deploying(raw, transcript):
+        reasons.append(protected_msg(WRITES[sub], branch, new_branch(target)))
+
+
+def check_push(args, target, raw, transcript, checked_out, reasons):
+    shorts = "".join(a[1:] for a in args if re.fullmatch(r"-[A-Za-z]+", a) and not a.startswith("-o"))
+    forced = "f" in shorts or any(a == "--force" or a.startswith("--force-with-lease") for a in args)
+    names = protected_names()
+    specs = positional(args, PUSH_VALUE_OPTS)[1:]
+    if "d" in shorts or "--delete" in args:
+        specs = [":" + s for s in specs]
+    elif not specs:
+        specs = names if any(a in ("--all", "--branches", "--mirror") for a in args) else ["HEAD"]
+    pushes = []
+    for spec in specs:
+        src, colon, dst = spec.removeprefix("+").partition(":")
+        pushes.append((src, dst if colon else src, spec.startswith("+")))
+    if not any(d in ("HEAD", "@") or d.removeprefix("refs/heads/") in names for _, d, _ in pushes):
+        return
+    if not is_work(target):
+        return
+    top = git(target, "rev-parse", "--show-toplevel")
+    current = current_branch(top, checked_out)
+
+    for src, dst, plus in pushes:
+        src, dst = (current if r in ("HEAD", "@") else r.removeprefix("refs/heads/") for r in (src, dst))
+        if dst not in names:
+            continue
+        if not src or plus or forced:
+            reasons.append(protected_msg("delete" if not src else "force push", dst))
+        elif not own_copy(top, src, dst) and not deploying(raw, transcript):
+            reasons.append(protected_msg(f"push {src} to", dst, "Push the branch under its own name and open one "
+                                                                 "with the `cadgentic:pull-request` skill."))
 
 
 def record_checkout(args, target, checked_out):
@@ -366,8 +461,11 @@ def check_bash(command, cwd, transcript):
             sub, rest, target = parse_git(args, here, variables)
             if sub == "commit":
                 check_commit(rest, target, command, transcript, checked_out, reasons)
-            elif sub in ("merge", "pull"):
-                check_into_deploy_branch(sub, rest, target, checked_out, reasons)
+            elif sub in WRITES and "--abort" not in rest and "--quit" not in rest:
+                if sub not in ("merge", "pull") or not check_into_deploy_branch(sub, rest, target, checked_out, reasons):
+                    check_into_protected(sub, rest, target, command, transcript, checked_out, reasons)
+            elif sub == "push":
+                check_push(rest, target, command, transcript, checked_out, reasons)
             elif sub in ("checkout", "switch"):
                 record_checkout(rest, target, checked_out)
             continue

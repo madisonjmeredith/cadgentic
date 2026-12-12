@@ -228,10 +228,10 @@ On a push-to-`main` deploy there's no theme to pull, so it's a plain merge onto 
 ```
 git checkout main
 git merge --ff-only origin/main
-git merge --no-edit feature/<KEY>
+CLAUDE_SKILL=go-live git merge --no-edit feature/<KEY>
 ```
 
-Merge `origin/feature/<KEY>` when there's no local branch. If the merge conflicts, run `git merge --abort` and hold, naming the files that conflict. Never settle a conflict on `main`.
+Keep the `CLAUDE_SKILL=go-live` prefix. Cadgentic's hook blocks a merge into a protected branch on a work project without it. Merge `origin/feature/<KEY>` when there's no local branch. If the merge conflicts, run `git merge --abort` and hold, naming the files that conflict. Never settle a conflict on `main`.
 
 **Deployment notes.** Do the steps the user's go-ahead covered (step 4), in the order they're written: the ones that go before the push now, the rest once the Deploy run has succeeded. Do each exactly as written and nothing past it. The project's `CLAUDE.md` and its rules still hold for whatever a step touches. If a step fails, or can't be done as written after all, stop and report it with its output. If that happens before the push, put `main` back with `git reset --hard origin/main`.
 

@@ -100,7 +100,7 @@ Every skill is namespaced, so `/cadgentic:commit` sits beside any `/commit` you 
 Cadgentic treats a repo as a work project when its git `user.email` is at the work email domain. It goes by the email and not the folder, so a work repo needs your work email set in it. Work projects get these on top of everything else:
 
 - Commit subjects and pull request titles start with `[ABC-123]` when the branch name has a ticket key in it.
-- Nothing is committed straight to a protected branch. Claude makes a branch first, and the hook blocks a commit that doesn't.
+- Work reaches a protected branch through a pull request. Claude makes a branch first, and the hook blocks a commit, merge, pull, cherry-pick, revert, or `am` on a protected branch. It also blocks a push that puts another branch onto one, force pushes one, or deletes one. Going live and deploying for review still merge and push the way they're meant to.
 - Once a commit's work passes its checks (tests, linting, and type checks), Claude pushes and opens the pull request without stopping to ask. If `origin` isn't on GitHub or Bitbucket, it pushes and stops there.
 - A GitHub pull request into a protected branch requests the reviewer from your settings. Bitbucket pull requests never get one.
 - With the Jira assignee set, a bug or enhancement Claude finds outside the current work becomes a Jira ticket instead of a GitHub issue.
@@ -157,7 +157,7 @@ These Claude reaches for on its own:
 | Work email domain (`work_email_domain`) | empty | Makes a repo a work project when its git `user.email` is at this domain. Empty treats every repo as personal. |
 | Ticket pattern (`ticket_pattern`) | empty | A regular expression for ticket keys in work branch names, such as `[A-Z][A-Z0-9]+-[0-9]+`. A match prefixes commit subjects and pull request titles as `[KEY]`. |
 | Pull request reviewer (`pr_reviewer`) | empty | The GitHub user or team to request on a work pull request into a protected branch. |
-| Protected branches (`protected_branches`) | `main,master` | Branches work projects never commit to directly. |
+| Protected branches (`protected_branches`) | `main,master` | Branches work projects never commit, merge, or push other branches to directly. |
 | Bitbucket MCP server (`bitbucket_mcp_server`) | `bitbucket` | The MCP server that has the Bitbucket tools, like the `atlassian` server from step 2 of [Setup](#setup). |
 | Jira MCP server (`jira_mcp_server`) | empty | The MCP server for Jira, connected to Atlassian's v2 endpoint. Empty uses the Bitbucket MCP server. |
 | Jira site (`jira_site`) | empty | Your Jira site, such as `example.atlassian.net`. Empty uses the only site your account can reach. |
@@ -311,7 +311,8 @@ The hook runs before every Bash command and every Bitbucket pull request tool. I
 
 - a `git commit` that doesn't come through `/cadgentic:commit`, including a second commit on one run of it
 - a `gh issue create` that doesn't come through `/cadgentic:issue`
-- on work projects, a `gh pr create` that doesn't come through `/cadgentic:pull-request`, and any commit to a protected branch
+- on work projects, a `gh pr create` that doesn't come through `/cadgentic:pull-request`
+- on work projects, a commit, merge, pull from another branch, cherry-pick, revert, or `am` on a protected branch, and a push that puts another branch onto one, force pushes one, or deletes one. Merging or pushing the branch's own copy passes, and so do the merges and pushes `/cadgentic:go-live`, `/cadgentic:deploy-for-review`, and `/cadgentic:resolve` make on purpose.
 - a Bitbucket pull request created without `/cadgentic:pull-request` in the session
 - a pull request merge or approval: any Bitbucket one, and on work projects a `gh pr merge` or `gh pr review --approve`
 - on a Shopify theme repo, a `git merge` or `git pull` into a branch the deploy workflow deploys from, and any `gh pr merge`
