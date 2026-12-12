@@ -68,6 +68,32 @@ sub is_comment {
     return 0;
 }
 
+# A hunk starts anywhere in the file, so the block state at its first line comes
+# from the file itself, not from the diff: lines changed inside an existing block
+# comment have no opener of their own.
+sub block_state_before {
+    my ($f, $upto) = @_;
+    open my $fh, '<', $f or return (0, '');
+    my ($in, $cl, $n) = (0, '', 0);
+    while (my $l = <$fh>) {
+        last if ++$n >= $upto;
+        chomp $l;
+        if ($in) {
+            $in = 0 if $l =~ $cl;
+            next;
+        }
+        for (@openers) {
+            my ($open, $close) = @$_;
+            my ($rest) = $l =~ $open or next;
+            $cl = $close;
+            $in = $rest !~ $cl;
+            last;
+        }
+    }
+    close $fh;
+    return ($in, $cl);
+}
+
 sub report {
     my ($n, $l) = @_;
     return if $l =~ $directive || $l !~ /[A-Za-z]/ || $l =~ /^\s*\{%-?\s*(end)?comment\s*-?%\}\s*$/;
@@ -78,6 +104,7 @@ sub report {
 
 open my $diff, '-|', 'git', 'diff', '--unified=0', '--no-color', '--no-ext-diff', $base, '--' or die "git diff failed\n";
 my $skipping = 0;
+my $need_state = 0;
 while (<$diff>) {
     chomp;
     if (/^\+\+\+ (?:b\/)?(.*)$/) {
@@ -86,8 +113,13 @@ while (<$diff>) {
         next;
     }
     next if $skipping || /^(---|diff |index |new file|deleted file|similarity|rename|old mode|new mode)/;
-    if (/^@@ -\S+ \+(\d+)/) { $line = $1; $in_block = 0; next }
-    if (/^\+(.*)$/) { report($line, $1) if is_comment($1); $line++ }
+    if (/^@@ -\S+ \+(\d+)/) { $line = $1; $need_state = 1; next }
+    if (/^\+(.*)$/) {
+        ($in_block, $closer) = block_state_before($file, $line) if $need_state;
+        $need_state = 0;
+        report($line, $1) if is_comment($1);
+        $line++;
+    }
 }
 close $diff;
 
