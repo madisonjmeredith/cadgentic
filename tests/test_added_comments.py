@@ -56,3 +56,25 @@ class AddedCommentsTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class AddedLinesInsideABlockCommentTest(AddedCommentsTest):
+    def test_a_changed_line_inside_each_kind_of_block_comment(self):
+        self.write("a.js", "x = 1\n/*\n Old text.\n*/\n")
+        self.write("b.html", "<p>hi</p>\n<!--\n  Old note about layout.\n-->\n")
+        self.write("c.liquid", "{% comment %}\n  Old liquid note.\n{% endcomment %}\n")
+        self.write("d.css", "a {\n  color: red;\n}\n/*\n * Old star note.\n */\n")
+        sh(self.repo, "git", "add", "-A")
+        sh(self.repo, "git", "commit", "-q", "-m", "comments")
+
+        self.write("a.js", "x = 1\n/*\n New text.\n*/\n")
+        self.write("b.html", "<p>hi</p>\n<!--\n  New note about layout.\n-->\n")
+        self.write("c.liquid", "{% comment %}\n  New liquid note.\n{% endcomment %}\n")
+        self.write("d.css", "a {\n  color: red;\n}\n/*\n * New star note.\n */\n")
+
+        self.assertEqual(self.run_script(), [
+            "a.js:3: New text.",
+            "b.html:3: New note about layout.",
+            "c.liquid:2: New liquid note.",
+            "d.css:5: * New star note.",
+        ])
