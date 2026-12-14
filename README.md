@@ -107,7 +107,7 @@ Cadgentic treats a repo as a work project when its git `user.email` is at the wo
 
 ### Working an issue or ticket
 
-`/cadgentic:resolve ABC-123` reads a Jira ticket with its comments and attachments. `/cadgentic:resolve 123` does the same for a GitHub issue. It sums the issue up (the goal, the acceptance criteria, and anything still open) and plans the work in plan mode. Nothing changes until you approve the plan. Then it builds the work, commits it, and opens a pull request. Merging the pull request closes a GitHub issue. A Jira ticket's status is yours to move.
+`/cadgentic:resolve ABC-123` reads a Jira ticket with its comments and attachments. `/cadgentic:resolve 123` does the same for a GitHub issue. It sums the issue up (the goal, the acceptance criteria, and anything still open) and plans the work in plan mode. Nothing in the repo changes until you approve the plan. Then it builds the work, commits it, and opens a pull request. Merging the pull request closes a GitHub issue. With the in-progress status set, `resolve` moves a Jira ticket there when planning starts.
 
 Where the project is set up for it, `resolve` keeps going: it deploys the work for review, checks it there with the qa skill, and drafts the handoff. See [Deploying for review](#deploying-for-review).
 
@@ -167,6 +167,8 @@ These Claude reaches for on its own:
 | Deploy skill (`deploy_skill`) | `cadgentic:deploy-for-review` | The skill that deploys `resolve`'s pull request for review. Empty follows the project's own steps, if it has them. See [Deploying for review](#deploying-for-review). |
 | Handoff skill (`handoff_skill`) | empty | A skill that drafts `resolve`'s reply on the issue or ticket once QA passes, or its answer to one that asks a question. Empty means no handoff. |
 | Jira approvers (`jira_approvers`) | empty | Comma-separated account IDs or emails of the people whose approval sends a ticket live. go-live won't run while it's empty. |
+| In-progress status (`jira_in_progress_status`) | empty | The status `resolve` moves a Jira ticket to when it starts planning, such as `In Progress`. Empty leaves the status alone. |
+| Testing status (`jira_testing_status`) | empty | The status `resolve` moves a Jira ticket to just before QA, such as `Testing`. Empty leaves the status alone. |
 | Approved status (`jira_approved_status`) | `Approved` | The status a ticket moves to once its work is approved to go live. |
 | Deployed status (`jira_deployed_status`) | `Deployed` | The status go-live moves a ticket to once its work is live. |
 | Confirm go-live (`go_live_confirm`) | off | Makes go-live wait for your go-ahead even when the approval and its checks are clean. |
@@ -191,7 +193,7 @@ The deploy comes from the first of these the project has:
 2. A "Deploying for review" section in the project's CLAUDE.md, in the repo or the folder above it. `resolve` runs its steps in order. When a step deploys over SSH, it runs that command and nothing else on the server.
 3. Neither. `resolve` stops at the pull request.
 
-Once the deploy lands, the qa skill checks it. A failure gets fixed, deployed again, and checked again, up to two rounds. Work that still fails stops there.
+Once the deploy lands, a Jira ticket moves to the testing status and the qa skill checks the work. A failure gets fixed, deployed again, and checked again, up to two rounds. Work that still fails stops there.
 
 When it passes, `resolve` calls the handoff skill with the issue or ticket and `handoff`, along with the QA verdict and anything going live still needs. When an issue asks a question instead of for a change, `resolve` does the research and calls the same skill with `reply`. That draft waits for you to read it before anything is posted.
 

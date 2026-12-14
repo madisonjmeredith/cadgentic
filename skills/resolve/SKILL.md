@@ -13,6 +13,8 @@ Read a GitHub issue or a Jira ticket, summarize it, then enter plan mode and pla
 - Work email domain: "${user_config.work_email_domain}" (empty means every repo is personal)
 - Jira MCP server: "${user_config.jira_mcp_server}" (empty means the Bitbucket MCP server setting, "${user_config.bitbucket_mcp_server}")
 - Jira site: "${user_config.jira_site}"
+- In-progress status: "${user_config.jira_in_progress_status}" (empty means no move)
+- Testing status: "${user_config.jira_testing_status}" (empty means no move)
 - Deploy skill: "${user_config.deploy_skill}" (empty means none)
 - Handoff skill: "${user_config.handoff_skill}" (empty means none)
 
@@ -55,6 +57,8 @@ If the issue asks a question rather than for a change, say so. With a handoff sk
 
 ## 4. Plan
 
+On a Jira ticket, move it to the in-progress status (the reference's "Moving its status") before calling `EnterPlanMode`, since plan mode allows no writes. When the session is already in plan mode, move it as soon as the plan is approved.
+
 Call `EnterPlanMode`, unless the session is already in plan mode. Then plan against the repo:
 
 - Explore the code the issue touches: the files involved, the patterns already in use, and anything similar that can be reused.
@@ -79,7 +83,7 @@ Carry the issue through to the pull request, and through step 6 when a deploy is
 4. **Commit** with the `cadgentic:commit` skill at each working checkpoint, one invocation per commit. Tell it what the reference says to.
 5. **Open the pull request.** Skip this when the plan commits to the default branch. On a work project, `cadgentic:commit` hands off to `cadgentic:pull-request` itself. On a personal project, invoke `cadgentic:pull-request` after the last commit. Either way, pass it what the reference says to. On a follow-up run the pull request is already open, and `cadgentic:pull-request` pushes to it. When `origin` is on neither GitHub nor Bitbucket, there's no pull request: push the branch.
 
-Leave the issue itself alone: don't close it, comment on it, or change its status, labels, or assignee. A handoff skill may reply on it in step 6, and that's its call. Once the work is pushed, go on to step 6. When it isn't, return the commits.
+Leave the issue itself alone, apart from a Jira ticket's status moves in steps 4 and 6: don't close it, comment on it, or change its labels or assignee. A handoff skill may reply on it in step 6, and that's its call. Once the work is pushed, go on to step 6. When it isn't, return the commits.
 
 ### Syncing a Shopify theme's base branch
 
@@ -128,6 +132,8 @@ This step runs once the work is pushed, on a follow-up run too.
 
 ### QA
 
+On a Jira ticket, move it to the testing status (the reference's "Moving its status") before the first QA run, and leave it there even if QA gives up.
+
 Invoke the `cadgentic:qa` skill with the issue or ticket (`#<number>` or the key), and pass on what the deploy reported. Tell it you'll fix failures and check again, so it holds a failure back instead of posting it. It checks the review environment and posts its result on the pull request once the result stands.
 
 If an item fails, fix it, commit, deploy again the same way, and run `cadgentic:qa` again. Two fix rounds at most.
@@ -163,6 +169,6 @@ No pull request, deploy, or QA pass stands between that reply and its reader, th
 1. **Plan the research.** In step 4, the plan covers what to find out and how, what the reply will answer, and how each figure in it gets checked. Say in the plan that the reply will be drafted and held.
 2. **Research, and change nothing.** Once the plan is approved, skip steps 5 and 6: no branch, commit, pull request, deploy, or QA. Leave the repo on the branch it was on. Read whatever helps (the repo, the live site, documentation), and write to none of it.
 3. **Draft the reply.** Invoke the handoff skill with the issue or ticket and `reply` (`<ref> reply`), and pass it what the research found and what backs each figure.
-4. **Hold it.** Show the draft, and under it what to check before it goes out: anything estimated, measured only once, or not verified. Then wait. Don't post it or change the issue until the user says to. They may post it themselves.
+4. **Hold it.** Show the draft, and under it what to check before it goes out: anything estimated, measured only once, or not verified. Then wait. Don't post it or change the issue any further until the user says to. They may post it themselves.
 
 The hold is this skill's rule, not the handoff skill's. It stands whatever that skill says about posting.

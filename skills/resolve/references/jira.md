@@ -10,6 +10,8 @@ The tools are named `mcp__<server>__<tool>`, with the Jira MCP server setting (o
 select:mcp__<server>__getAccessibleAtlassianResources,mcp__<server>__atlassianUserInfo,mcp__<server>__getJiraIssue,mcp__<server>__listJiraIssueComments,mcp__<server>__listJiraIssueRemoteIssueLinks,mcp__<server>__downloadJiraIssueAttachment,mcp__<server>__executeRead
 ```
 
+Add `mcp__<server>__transitionJiraIssue` to the same call when the in-progress or testing status setting is set.
+
 These are the names on Atlassian's v2 server (`https://mcp.atlassian.com/v2/mcp`). If `getJiraIssue` and `listJiraIssueComments` don't load, say the Jira server isn't connected, the setting names the wrong one, or it's still on the retired v1 endpoint, and stop.
 
 Some sessions get a shorter list from the same server, where `listJiraIssueRemoteIssueLinks` and `downloadJiraIssueAttachment` aren't tools of their own. Run each one that's missing through `executeRead`, with its name, the `cloudId`, and its usual arguments as `inputs`: `executeRead` with `name: "downloadJiraIssueAttachment"`, `cloudId`, and `inputs: { attachmentId, outputPath }`. If `executeRead` didn't load either, skip the remote links, and list the attachments under open questions as unread.
@@ -42,13 +44,21 @@ Run `git fetch origin` first. Work has started, and this is a follow-up run, whe
 - A branch with the key in its name, local or on `origin`: the current branch, `feature/<KEY>`, or any match in `git branch -a | grep -i '<KEY>'`.
 - A commit on any branch whose message carries `[<KEY>]`: `git log --all -F --grep='[<KEY>]' --oneline`.
 
+## Moving its status
+
+For each status move `SKILL.md` asks for:
+
+- Skip it when the ticket is already in that status.
+- Call `transitionJiraIssue` with `issueIdOrKey` and `targetStatus: { name: "<the setting>" }`, which takes the transition that lands on exactly that status, never one named for it. It returns the status the ticket landed in.
+- When the tool didn't load or the call fails, as it does when no transition leads there, say so and carry on.
+
 ## How it ships
 
 A branch off the base branch named `feature/<KEY>`, and a pull request, whether or not it's a work project. On a work project, the ticket pattern setting finds the key in the branch name, and the commit and pull-request skills prefix their subjects and titles with `[<KEY>]`.
 
 ## Commits and the pull request
 
-Tell `cadgentic:commit` and `cadgentic:pull-request` the ticket's key and title. Nothing in the pull request closes the ticket. Leave its status, assignee, and comments as they are.
+Tell `cadgentic:commit` and `cadgentic:pull-request` the ticket's key and title. Nothing in the pull request closes the ticket.
 
 ## Follow-up reading
 
