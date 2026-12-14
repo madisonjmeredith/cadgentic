@@ -45,7 +45,7 @@ Take the key from `$ARGUMENTS`:
 The tools are named `mcp__<server>__<tool>`, with the Jira MCP server setting (or the Bitbucket one) as `<server>`. They're usually deferred, so load them in one `ToolSearch` call:
 
 ```
-select:mcp__<server>__getAccessibleAtlassianResources,mcp__<server>__atlassianUserInfo,mcp__<server>__lookupJiraAccountId,mcp__<server>__getJiraUser,mcp__<server>__searchJiraIssuesUsingJql,mcp__<server>__getJiraIssue,mcp__<server>__listJiraIssueComments,mcp__<server>__listJiraIssueChangelogs,mcp__<server>__addOrEditJiraIssueComment,mcp__<server>__editJiraIssue,mcp__<server>__listJiraIssueTransitions,mcp__<server>__transitionJiraIssue
+select:mcp__<server>__getAccessibleAtlassianResources,mcp__<server>__atlassianUserInfo,mcp__<server>__lookupJiraAccountId,mcp__<server>__getJiraUser,mcp__<server>__searchJiraIssuesUsingJql,mcp__<server>__getJiraIssue,mcp__<server>__listJiraIssueComments,mcp__<server>__listJiraIssueChangelogs,mcp__<server>__addOrEditJiraIssueComment,mcp__<server>__editJiraIssue,mcp__<server>__transitionJiraIssue
 ```
 
 These are the names on Atlassian's v2 server (`https://mcp.atlassian.com/v2/mcp`). If they don't load, say the Jira server isn't connected, the setting names the wrong one, or it's still on the retired v1 endpoint, and stop.
@@ -290,7 +290,7 @@ Add a second sentence only when the reviewer needs it to find or see the change,
 If the comment fails to post, stop there and leave the ticket alone. Then:
 
 1. **Assign it to the approver.** `editJiraIssue` with `assignee: {"id": "<account ID>"}`. Skip it if they're already the assignee.
-2. **Move it to the deployed status.** Call `listJiraIssueTransitions`, take the transition whose target status (not its name) is exactly the deployed status, and pass its `id` to `transitionJiraIssue` as `transitionId`. No other transition, even one into a status that looks further along. If there's none, say so.
+2. **Move it to the deployed status.** Call `transitionJiraIssue` with `targetStatus: {"name": "<deployed status>"}`, which takes the transition that lands on exactly that status, never one named for it or one into a status that looks further along. If the call fails because no transition leads there, say so.
 
 If one of the two fails, still do the other, and say which failed.
 
