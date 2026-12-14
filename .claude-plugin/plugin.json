@@ -117,14 +117,14 @@
     "jira_in_progress_status": {
       "type": "string",
       "title": "In-progress status",
-      "description": "The Jira status the resolve skill moves a ticket to when it starts planning the work, such as In Progress. Leave empty to leave the status alone.",
-      "default": ""
+      "description": "The Jira status the resolve skill moves a ticket to when it starts planning the work. Leave empty to leave the status alone.",
+      "default": "In Progress"
     },
     "jira_testing_status": {
       "type": "string",
       "title": "Testing status",
-      "description": "The Jira status the resolve skill moves a ticket to just before QA, such as Testing. Leave empty to leave the status alone.",
-      "default": ""
+      "description": "The Jira status the resolve skill moves a ticket to just before QA. Leave empty to leave the status alone.",
+      "default": "Testing"
     },
     "jira_approved_status": {
       "type": "string",
