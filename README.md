@@ -131,6 +131,7 @@ These you run, or ask Claude for:
 - `/cadgentic:pull-request` opens a pull request on GitHub or Bitbucket and stops on any other host. It never merges.
 - `/cadgentic:resolve` takes a GitHub issue or a Jira ticket from a plan to a pull request. See [Working an issue or ticket](#working-an-issue-or-ticket).
 - `/cadgentic:deploy-for-review` deploys a branch where a reviewer can see it and reports where to check it. `resolve` runs it after the pull request and after each QA fix round. It never deploys to production. See [Deploying for review](#deploying-for-review).
+- `/cadgentic:handoff ABC-123` drafts the Jira comment that hands a ticket's work back for review, or that answers a ticket asking a question. `resolve` runs it when the handoff skill setting is empty. A handoff waits for your go-ahead, then posts, assigns the ticket to the reporter, and moves it to the testing status. A reply posts only when you say so. See [Deploying for review](#deploying-for-review).
 - `/cadgentic:go-live` deploys a Jira ticket's branch to production once a reviewer approves it. It runs only when you type it. See [Going live](#going-live).
 - `/cadgentic:log-time` posts Jira worklogs from a line of shorthand each, with the descriptions in your words or written from your ticket comments or commits. It posts without asking and runs only when you type it. See [Logging time](#logging-time).
 - `/cadgentic:issue` files a GitHub issue after checking for duplicates, following the repo's template.
@@ -145,7 +146,7 @@ These Claude reaches for on its own:
 
 - `side-issue` hands a bug or enhancement found mid-task to a background agent that decides whether it deserves an issue and files it if so. On a work project with a Jira assignee set, that's a Jira ticket through `/cadgentic:ticket` instead of a GitHub issue. Whatever it files gets a comment on the branch's pull request, posted once the pull request is open.
 - `optimize-svg` and `optimize-image` run whenever an SVG or image Claude is handling goes into a repo, a CMS, or your hands.
-- `house-style` writes the words for the commit, pull request, issue, ticket, docs, and qa skills.
+- `house-style` writes the words for the commit, pull request, issue, ticket, docs, handoff, and qa skills.
 
 ## Settings
 

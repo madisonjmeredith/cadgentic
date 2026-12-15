@@ -55,6 +55,33 @@ The readers are a project manager and a client, not developers. The manager read
 - **No headings, greeting, or sign-off,** and no line saying who found it or which ticket it came from. The tag and the link already say so.
 - **A comment on a ticket that already covers the finding** names the ticket whose work it turned up in again, by key, then adds only what the ticket doesn't already say: plain language first, then any new locations or steps, held to the issue rules. No title, estimate, or rule, and don't restate the ticket.
 
+## Jira handoffs and replies
+
+This drafts the text only. The `cadgentic:handoff` skill owns the tag, the trailer, the hours, and posting, and it sets the shape the text comes back in.
+
+The reader is the ticket's reporter, often a project manager, who checks the work or passes the answer on to the client. They're short notes: say the thing, then stop. No headings, greeting, sign-off, or summary at the end.
+
+**A handoff** says the work is ready to review:
+
+- **The first line** says where it's ready, naming the environment: "This is ready for review on staging:" A later round says what happened instead, like "This has been updated on staging:" or "This has been fixed on staging:"
+- **One line per change** the reviewer can check, in the ticket's own terms and written for the person checking the page. No file names, branches, functions, or commit hashes. Merge commits that add up to one change, and leave out refactors, fixups, and docs. When it's one change, make it the sentence and skip the list. When the ticket is a list of feedback, answer it in the reporter's order.
+- **The page to check** as a full URL, so a theme ID or other query string stays visible.
+- **A note only when the reviewer would do something different for reading it:** what it takes to see the change (a customer tag, an item in the cart, a signed-in account), behavior they'd otherwise take for a bug, a change that reaches further or less far than the ticket asked, or where the client can now edit something themselves. An answer to a question in the feedback goes in a sentence or two after the link.
+- **Steps going live needs** go after everything else, under the `Deployment notes:` line, as a list.
+
+Leave out how it was built, what was tried, what was tested, and what turned up along the way. Those are in the commits and the pull request.
+
+**A reply** answers what was asked:
+
+- **Start at the answer.** Don't restate the question.
+- **Several questions** are answered in the order asked, each as its own paragraph starting with a short label and a colon ("Regular audits: Yes, ...").
+- **Hours** are a range in plain hours that says what it covers ("I'd estimate 2-3 hours, including QA and deployment."). Split it only by the parts the client can choose between, never by task. With several parts, give each its range and then the total.
+- **Questions for the client** only when the answer changes the work or the hours and there's no sensible default. Otherwise state the default as an assumption.
+- **The client** is "the client," in the third person, since the reporter passes the reply on.
+- **Figures** come from the checks, exactly as measured.
+- **Something noticed beyond the ask** goes in only when the client would act on it. Mention it, and don't ask them to decide on it.
+- **Hedge what isn't certain** and nothing else.
+
 ## READMEs and other docs
 
 The reader is trying to get the project running or use it.

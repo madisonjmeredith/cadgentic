@@ -1,6 +1,6 @@
 ---
 name: house-style
-description: Write a commit message, pull request, PR comment, issue, Jira ticket, README, other repo doc, or Jira worklog description in Cadgentic's plain house style. Called by Cadgentic's commit, pull-request, issue, ticket, update-docs, and log-time skills when no voice skill is set, and by qa for its pull request comment. Returns the text; never commits, posts, or files anything itself.
+description: Write a commit message, pull request, PR comment, issue, Jira ticket, Jira handoff or reply, README, other repo doc, or Jira worklog description in Cadgentic's plain house style. Called by Cadgentic's commit, pull-request, issue, ticket, update-docs, and log-time skills when no voice skill is set, by qa for its pull request comment, and by handoff for its Jira comments. Returns the text; never commits, posts, or files anything itself.
 user-invocable: false
 ---
 
@@ -11,7 +11,7 @@ Plain, specific, professional writing for the places a repo keeps text (commits,
 ## Types
 
 - **commit:** a git commit message. Read [references/commit.md](references/commit.md).
-- **repo:** Markdown for a repository: a pull request or a comment on one, an issue, a Jira ticket for a work project, a README, or another doc people read (`CONTRIBUTING.md`, a `docs/` page). Read [references/commit.md](references/commit.md), then [references/repo.md](references/repo.md). Repo builds on the commit rules for subjects, bodies, and lists.
+- **repo:** Markdown for a repository: a pull request or a comment on one, an issue, a Jira ticket for a work project, a Jira comment handing work back or answering a question, a README, or another doc people read (`CONTRIBUTING.md`, a `docs/` page). Read [references/commit.md](references/commit.md), then [references/repo.md](references/repo.md). Repo builds on the commit rules for subjects, bodies, and lists.
 - **worklog:** the descriptions for a batch of Jira worklogs. Read [references/worklog.md](references/worklog.md).
 
 A `CLAUDE.md`, `AGENTS.md`, skill file, or other file only an agent reads isn't any of these types. Write those plainly without this skill.
