@@ -1,6 +1,6 @@
 # Cadgentic
 
-Cadgentic is a Claude Code plugin of workflow skills for a team that works out of GitHub, Bitbucket, and Jira. It writes commits, pull requests, issues, and Jira tickets in one house style and takes an issue or ticket from a plan to an open pull request. Once a Jira ticket is approved, it can take the work on to production. It also deploys work for review and checks it there the way a reviewer would, pulls a Shopify theme's editor changes into git before a merge, and optimizes SVGs and images before they go anywhere. A hook keeps Claude from going around the skills.
+Cadgentic is a Claude Code plugin of workflow skills for a team that works out of GitHub, Bitbucket, and Jira. It writes commits, pull requests, issues, and Jira tickets in one house style and takes an issue or ticket from a plan to an open pull request. Once a Jira ticket is approved, it can take the work on to production. It also deploys work for review and checks it there the way a reviewer would, pulls a Shopify theme's editor changes into git before a merge, posts Jira worklogs from shorthand, and optimizes SVGs and images before they go anywhere. A hook keeps Claude from going around the skills.
 
 ## Setup
 
@@ -17,7 +17,7 @@ Every machine needs:
 Add whichever of these your work calls for:
 
 - The GitHub CLI (`gh`) signed in, for pull requests and issues on GitHub, deploys for review, and go-live
-- The Atlassian MCP server from step 2, for Jira tickets and Bitbucket pull requests
+- The Atlassian MCP server from step 2, for Jira tickets, Jira worklogs, and Bitbucket pull requests
 - The Chrome DevTools MCP server from step 2, for the qa skill. Claude in Chrome is its fallback but can't check mobile widths.
 - The Shopify CLI and jq, for the theme-sync skill, which also reads Deploy runs with `gh`
 
@@ -89,7 +89,7 @@ claude plugin configure cadgentic@cadgentic --values-stdin < cadgentic-settings.
 
 Settings the file leaves out keep their values. `bitbucket_mcp_server` names the server from step 2. Jira uses that server too while its own setting is empty. Keep the file with your team's internal notes and out of this repo, which is public.
 
-The voice skill, Jira voice skill, and handoff skill settings each name a skill you've installed yourself. Leave them empty unless you have one. Cadgentic then writes in its own house style and nothing gets handed off. The deploy skill setting already names Cadgentic's own deploy skill. Change it only if you have a deploy skill of your own.
+The voice skill, Jira voice skill, worklog voice skill, and handoff skill settings each name a skill you've installed yourself. Leave them empty unless you have one. Cadgentic then writes in its own house style and nothing gets handed off. The deploy skill setting already names Cadgentic's own deploy skill. Change it only if you have a deploy skill of your own.
 
 ## Using it
 
@@ -134,6 +134,7 @@ These you run, or ask Claude for:
 - `/cadgentic:resolve` takes a GitHub issue or a Jira ticket from a plan to a pull request. See [Working an issue or ticket](#working-an-issue-or-ticket).
 - `/cadgentic:deploy-for-review` deploys a branch where a reviewer can see it and reports where to check it. `resolve` runs it after the pull request and after each QA fix round. It never deploys to production. See [Deploying for review](#deploying-for-review).
 - `/cadgentic:go-live` deploys a Jira ticket's branch to production once a reviewer approves it. It runs only when you type it. See [Going live](#going-live).
+- `/cadgentic:log-time` posts Jira worklogs from a line of shorthand each, with the descriptions in your words or written from your ticket comments or commits. It posts without asking and runs only when you type it. See [Logging time](#logging-time).
 - `/cadgentic:issue` files a GitHub issue after checking for duplicates, following the repo's template.
 - `/cadgentic:ticket` files a Jira ticket for a bug or enhancement found outside the current work on a work project. It's written for a project manager and a client to sign off on, with plain language above a horizontal rule and developer notes below it. A Sonnet agent sizes it in Claude hours (the time you'd log with Claude Code doing the build) and errs low. A screenshot goes in when the problem shows on a public page. The ticket is assigned to the Jira assignee and tags them, unless only developers would ever notice the problem. Then it's assigned to you, untagged. It carries the Jira label and links back to the ticket in the branch name. If an open ticket already covers the finding, it comments there instead, and it doesn't refile a finding that was declined.
 - `/cadgentic:qa` checks a change on the site it was deployed to for review. It takes a Jira key, a GitHub issue, or a pull request. With nothing, it uses the current branch. The URL to check comes from the arguments or the project's notes. Without either, it looks in the repo: a Shopify pull request's preview theme, a deploy workflow, or a GitHub deployment on the pull request's newest commit. If none of those has one, it asks. Nothing gets checked until the deploy has landed. A fresh Sonnet agent then checks each acceptance criterion and each changed page at desktop and mobile widths without seeing the code. Its verdict (Ready, Ready with gaps, or Not ready) goes on the pull request as a comment unless you add `no comment`. A problem that's also there without the change goes to `side-issue` instead of failing the check.
@@ -164,6 +165,7 @@ These Claude reaches for on its own:
 | Jira assignee (`jira_assignee`) | empty | The account ID or email of whoever reviews tickets for findings on work projects, such as a project manager. Each ticket is assigned to them and tags them, apart from findings that only affect developers, which go to you. Empty sends work-project findings to GitHub like any other. |
 | Jira label (`jira_label`) | `found-by-claude` | The label on every ticket filed for a finding. |
 | Jira voice skill (`jira_voice_skill`) | empty | A skill that writes a Jira ticket's title and description in your own voice. Empty uses Cadgentic's house style. |
+| Worklog voice skill (`worklog_voice_skill`) | empty | A skill that writes the descriptions on the worklogs `log-time` posts, in your own voice. Empty uses Cadgentic's house style. |
 | Deploy skill (`deploy_skill`) | `cadgentic:deploy-for-review` | The skill that deploys `resolve`'s pull request for review. Empty follows the project's own steps, if it has them. See [Deploying for review](#deploying-for-review). |
 | Handoff skill (`handoff_skill`) | empty | A skill that drafts `resolve`'s reply on the issue or ticket once QA passes, or its answer to one that asks a question. Empty means no handoff. |
 | Jira approvers (`jira_approvers`) | empty | Comma-separated account IDs or emails of the people whose approval sends a ticket live. go-live won't run while it's empty. |
@@ -173,7 +175,7 @@ These Claude reaches for on its own:
 | Deployed status (`jira_deployed_status`) | `Deployed` | The status go-live moves a ticket to once its work is live. |
 | Confirm go-live (`go_live_confirm`) | off | Makes go-live wait for your go-ahead even when the approval and its checks are clean. |
 | Go-live lines (`go_live_lines`) | empty | A file of one-line comments, one per line, that go-live picks from at random to tell the approver the work is live. Empty uses Cadgentic's own. |
-| Project folders (`project_folders`) | empty | Comma-separated folders, such as `~/Projects`, where go-live looks for a ticket's branch when it isn't in the current repo. Empty looks only in the current repo. |
+| Project folders (`project_folders`) | empty | Comma-separated folders, such as `~/Projects`, where go-live looks for a ticket's branch when it isn't in the current repo and where `log-time` looks up a repo given by name. Empty means go-live looks only in the current repo and `log-time` needs a path. |
 | Enforce the skills (`enforce_skills`) | on | Turns the hook on or off. |
 
 ## Deploying for review
@@ -255,6 +257,33 @@ If the Deploy run after the push fails, go-live stops with its log. It doesn't p
 Some work needs a step the branch can't carry before it's live, like a setting in an admin or a reindex. go-live looks for those under a bold `Deployment notes:` label in your own comments on the ticket. That's where your handoff skill should write them, since `resolve` hands it whatever the deploy said going live still needs. Only your comments count, and a step anyone else adds is a hold.
 
 A ticket with deployment notes never deploys on a clean read alone. go-live lists each step with whether it runs before or after the push and who does it, then waits for your go-ahead. Claude takes a step only when the note says exactly what to do and it already has the access. Everything else is yours.
+
+## Logging time
+
+`/cadgentic:log-time` posts Jira worklogs from one line of shorthand each. Put several lines after it to log a batch:
+
+```text
+ABC-1 today 0.25 daily sync
+ABC-123 today 1.5 fixed the cart bug
+ABC-123 yesterday 3h from repo example-shop branch feature lookback 0 1
+ABC-130 yesterday 2h from ticket
+```
+
+Each line is `<ticket> <date> <hours> [description] [lookback <back> [<ahead>]]`. A date is `YYYY-MM-DD`, `today`, `yesterday`, a weekday, or `last <weekday>` in your system's timezone. Hours are decimal or `Xh` and `Xm`. Each worklog starts at 9 am on its day. Lines starting with `#` are ignored. A line it can't parse is skipped and reported. The rest of the batch still posts.
+
+The description comes one of three ways:
+
+1. Free text stays in your words. Only the tense, the capitalization, a first-person "I," and the closing period change.
+2. `from ticket` is written from your own comments on the ticket that day. A line with no description gets this too.
+3. `from repo <path>` is written from your commits that day on the repo's current branch, or on another with `branch <name>`. `branch feature` means `feature/<KEY>` with the line's ticket key. It keeps only the commits prefixed with that key (or the unprefixed ones when none are) and drops theme-sync commits. A repo is a path or a bare name it looks up in your [project folders](#settings).
+
+The two written from evidence describe the main work and leave out what came with it, like docs, tests, and cleanup. `lookback 1` adds the day before to what they read. `lookback 0 1` adds the day after, for work that ran past midnight.
+
+Set the worklog voice skill to have a skill of your own write the descriptions in your voice. Without one, Cadgentic's house style keeps them short, past tense, and written for the client.
+
+It never asks before posting. That's on purpose, since you already wrote out exactly what to log. It shows each entry the way it read it, posts them all at once, and prints a summary with each worklog's ID. So read your lines before you send them. A post that times out isn't sent again because a second one could log the time twice.
+
+Claude never runs it on its own, only when you type it. If your team uses Tempo, its Jira sync picks the worklogs up and there's no Tempo token to set up.
 
 ## Checking a site behind a login
 

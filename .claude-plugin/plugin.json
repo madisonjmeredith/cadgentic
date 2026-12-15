@@ -1,7 +1,7 @@
 {
   "name": "cadgentic",
-  "version": "0.15.2",
-  "description": "Workflow skills for Claude Code: commits, pull requests, issues, Jira tickets and docs passes written to one house style, deploys for review and QA of deployed work the way a reviewer checks it, approved Jira tickets deployed live, Shopify theme syncs before a merge, a hook that keeps them in use, and SVG and image optimization.",
+  "version": "0.16.0",
+  "description": "Workflow skills for Claude Code: commits, pull requests, issues, Jira tickets and docs passes written to one house style, deploys for review and QA of deployed work the way a reviewer checks it, approved Jira tickets deployed live, Jira worklogs posted from shorthand, Shopify theme syncs before a merge, a hook that keeps them in use, and SVG and image optimization.",
   "author": {
     "name": "Madison Meredith",
     "url": "https://github.com/madisonjmeredith"
@@ -19,6 +19,7 @@
     "github",
     "bitbucket",
     "jira",
+    "worklog",
     "docs",
     "qa",
     "deploy",
@@ -99,6 +100,12 @@
       "description": "A skill that writes a Jira ticket's title and description in your own voice. Leave empty to use Cadgentic's house style.",
       "default": ""
     },
+    "worklog_voice_skill": {
+      "type": "string",
+      "title": "Worklog voice skill",
+      "description": "A skill that writes the descriptions on the Jira worklogs the log-time skill posts, in your own voice. Leave empty to use Cadgentic's house style.",
+      "default": ""
+    },
     "deploy_skill": {
       "type": "string",
       "title": "Deploy skill",
@@ -156,7 +163,7 @@
     "project_folders": {
       "type": "string",
       "title": "Project folders",
-      "description": "Comma-separated folders that hold your repos, such as ~/Projects. When a ticket's branch isn't in the current repo, go-live looks for it in the repos one and two levels down. Leave empty to look only in the current repo.",
+      "description": "Comma-separated folders that hold your repos, such as ~/Projects. When a ticket's branch isn't in the current repo, go-live looks for it in the repos one and two levels down, and log-time looks in them for a repo given by its name alone. Leave empty to look only in the current repo.",
       "default": ""
     },
     "enforce_skills": {

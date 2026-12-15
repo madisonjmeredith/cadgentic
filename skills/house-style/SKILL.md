@@ -1,21 +1,22 @@
 ---
 name: house-style
-description: Write a commit message, pull request, PR comment, issue, Jira ticket, README, or other repo doc in Cadgentic's plain house style. Called by Cadgentic's commit, pull-request, issue, ticket, and update-docs skills when no voice skill is set, and by qa for its pull request comment. Returns the text; never commits, posts, or files anything itself.
+description: Write a commit message, pull request, PR comment, issue, Jira ticket, README, other repo doc, or Jira worklog description in Cadgentic's plain house style. Called by Cadgentic's commit, pull-request, issue, ticket, update-docs, and log-time skills when no voice skill is set, and by qa for its pull request comment. Returns the text; never commits, posts, or files anything itself.
 user-invocable: false
 ---
 
 # House style
 
-Plain, specific, professional writing for the places a repo keeps text: commits, pull requests, issues, and docs. People read it in `git log`, `git blame`, PR lists, and READMEs long after the conversation that produced it is gone, so it has to stand on its own.
+Plain, specific, professional writing for the places a repo keeps text (commits, pull requests, issues, and docs) and for the descriptions on Jira worklogs. People read it in `git log`, `git blame`, PR lists, and READMEs long after the conversation that produced it is gone, so it has to stand on its own.
 
 ## Types
 
 - **commit:** a git commit message. Read [references/commit.md](references/commit.md).
 - **repo:** Markdown for a repository: a pull request or a comment on one, an issue, a Jira ticket for a work project, a README, or another doc people read (`CONTRIBUTING.md`, a `docs/` page). Read [references/commit.md](references/commit.md), then [references/repo.md](references/repo.md). Repo builds on the commit rules for subjects, bodies, and lists.
+- **worklog:** the descriptions for a batch of Jira worklogs. Read [references/worklog.md](references/worklog.md).
 
-A `CLAUDE.md`, `AGENTS.md`, skill file, or other file only an agent reads isn't either type. Write those plainly without this skill.
+A `CLAUDE.md`, `AGENTS.md`, skill file, or other file only an agent reads isn't any of these types. Write those plainly without this skill.
 
-## Rules for both types
+## Rules for every type
 
 **Invent nothing.** Every claim traces to the diff, the commit messages, the code and config in the repo, comments the prune-comments pass removed, output that was actually seen, the ticket, or something the user said. That covers commands, paths, versions, and repro steps too. When the reason for a change can't be recovered from those, write less. A bare subject line is a fine commit. Mark a real guess as a guess ("probably," "I suspect the cache key never included the locale").
 
