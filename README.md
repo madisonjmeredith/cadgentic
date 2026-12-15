@@ -119,7 +119,7 @@ When an issue asks a question instead of for a change and a handoff skill is set
 
 Ask Claude to commit, or run `/cadgentic:commit`. Every commit gets its own run of the skill: a simplify pass when the diff warrants one, a comment-pruning pass when the diff adds comments, and then the message. The skill that writes the message loads once per session. Later commits reuse it until a compaction clears it out. Add `mine` for work that's yours alone, which leaves off the co-author trailer.
 
-`/cadgentic:pull-request` opens the pull request after a docs pass over the commits going out. It never merges.
+`/cadgentic:pull-request` opens the pull request after a docs pass over the commits going out. It never merges. On a work project, when the branch's pull request is already open, the commit skill pushes a change to nothing but Markdown and `.claude/` files straight to it. The docs pass would stop on that change anyway.
 
 ### When the hook blocks something
 

@@ -122,9 +122,26 @@ Never commit directly to one of these on a work project. Create a branch first. 
 
 Once the work is validated (tests, linting, type checks), continue through the push and the pull request without waiting for permission.
 
-- **`origin` on GitHub or Bitbucket** (`git remote get-url origin` contains `github.com` or `bitbucket.org`): invoke the `cadgentic:pull-request` skill and return the URL it hands back. Don't push first: pull-request pushes after its docs pass, so doc fixes can fold into this commit before it leaves the machine.
+- **`origin` on GitHub or Bitbucket** (`git remote get-url origin` contains `github.com` or `bitbucket.org`): invoke the `cadgentic:pull-request` skill and return the URL it hands back, unless this is [a docs-only change to an open pull request](#a-docs-only-change-to-an-open-pull-request). Don't push first: pull-request pushes after its docs pass, so doc fixes can fold into this commit before it leaves the machine.
 - **Any other host:** push the branch, report it, and stop.
 
-Never hand-write `gh pr create` or call a Bitbucket tool here. pull-request owns every PR convention.
+Never hand-write `gh pr create` or create a pull request with a Bitbucket tool here. pull-request owns every PR convention.
 
 When the `cadgentic:pull-request` skill invoked this commit for its docs pass, push and return to it instead of invoking it again.
+
+#### A docs-only change to an open pull request
+
+When the branch already has an open pull request and nothing going out touches code, push it with `git push` and return that pull request's URL, without invoking pull-request. Its docs pass would stop on a docs-only change, and side-issue posts straight to an open pull request, so nothing is waiting to go on it. The push is all pull-request would do.
+
+Nothing going out touches code when this prints nothing:
+
+```bash
+git diff --name-only origin/<branch> HEAD | grep -v -e '\.md$' -e '^\.claude/'
+```
+
+Find the open pull request the way pull-request does:
+
+- **GitHub:** `gh pr list --head <branch> --state open --json url -q '.[0].url'` prints its URL, or nothing when there isn't one.
+- **Bitbucket:** load `mcp__${user_config.bitbucket_mcp_server}__listBitbucketRepoPullRequests` with `ToolSearch`, then call it with `state: "OPEN"` and `q: source.branch.name = "<branch>"`. Its URL is `https://bitbucket.org/<workspace>/<repo>/pull-requests/<id>`.
+
+With no open pull request, or with code going out, invoke pull-request as above.
