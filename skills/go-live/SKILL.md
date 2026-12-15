@@ -45,10 +45,12 @@ Take the key from `$ARGUMENTS`:
 The tools are named `mcp__<server>__<tool>`, with the Jira MCP server setting (or the Bitbucket one) as `<server>`. They're usually deferred, so load them in one `ToolSearch` call:
 
 ```
-select:mcp__<server>__getAccessibleAtlassianResources,mcp__<server>__atlassianUserInfo,mcp__<server>__lookupJiraAccountId,mcp__<server>__getJiraUser,mcp__<server>__searchJiraIssuesUsingJql,mcp__<server>__getJiraIssue,mcp__<server>__listJiraIssueComments,mcp__<server>__listJiraIssueChangelogs,mcp__<server>__addOrEditJiraIssueComment,mcp__<server>__editJiraIssue,mcp__<server>__transitionJiraIssue
+select:mcp__<server>__getAccessibleAtlassianResources,mcp__<server>__atlassianUserInfo,mcp__<server>__lookupJiraAccountId,mcp__<server>__getJiraUser,mcp__<server>__searchJiraIssuesUsingJql,mcp__<server>__getJiraIssue,mcp__<server>__listJiraIssueComments,mcp__<server>__listJiraIssueChangelogs,mcp__<server>__addOrEditJiraIssueComment,mcp__<server>__editJiraIssue,mcp__<server>__transitionJiraIssue,mcp__<server>__discover,mcp__<server>__executeRead
 ```
 
-These are the names on Atlassian's v2 server (`https://mcp.atlassian.com/v2/mcp`). If they don't load, say the Jira server isn't connected, the setting names the wrong one, or it's still on the retired v1 endpoint, and stop.
+These are the names on Atlassian's v2 server (`https://mcp.atlassian.com/v2/mcp`). If `getJiraIssue` and `listJiraIssueComments` don't load, say the Jira server isn't connected, the setting names the wrong one, or it's still on the retired v1 endpoint, and stop.
+
+Some sessions get a shorter list from the same server, where `lookupJiraAccountId`, `getJiraUser`, and `listJiraIssueChangelogs` aren't tools of their own. For each one that's missing, call `discover` with a query that says what it does, in parallel. Its result gives the tool's `inputs` and the `executeTool` that runs it. Call that execute tool with the missing tool's `name`, the `cloudId`, and its usual arguments as `inputs`: `executeRead` with `name: "getJiraUser"`, `cloudId`, and `inputs: { accountId }`. Every call below to a missing tool goes that way. If `discover` or the execute tool it names didn't load, say which tools are missing and stop.
 
 Pass the Jira site setting as `cloudId` on every call. When it's empty, call `getAccessibleAtlassianResources` first and use the site if there's only one. With several, stop and say to set the Jira site setting.
 
