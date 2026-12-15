@@ -15,7 +15,7 @@ Read a GitHub issue or a Jira ticket, summarize it, then enter plan mode and pla
 - Jira site: "${user_config.jira_site}"
 - In-progress status: "${user_config.jira_in_progress_status}" (empty means no move)
 - Testing status: "${user_config.jira_testing_status}" (empty means no move)
-- Handoff skill: "${user_config.handoff_skill}" (empty means none)
+- Handoff skill: "${user_config.handoff_skill}" (empty means `cadgentic:handoff` on a Jira ticket, and none on a GitHub issue)
 
 ## 1. Find the issue or ticket
 
@@ -52,7 +52,7 @@ Before planning, give a short summary in chat:
 - **Context from comments:** decisions, scope changes, or new detail that changes the ask.
 - **Open questions:** anything ambiguous, missing, or contradictory, plus screenshots and attachments that couldn't be read.
 
-If the issue asks a question rather than for a change, say so. With a handoff skill set, go by [Questions](#questions) from here. Without one, ask how the user wants to proceed instead of planning a change. If the fix belongs in another project (an upstream dependency, say), say so and ask the same.
+If the issue asks a question rather than for a change, say so. With a handoff skill, go by [Questions](#questions) from here. Without one, ask how the user wants to proceed instead of planning a change. If the fix belongs in another project (an upstream dependency, say), say so and ask the same.
 
 ## 4. Plan
 
@@ -63,7 +63,7 @@ Call `EnterPlanMode`, unless the session is already in plan mode. Then plan agai
 - Explore the code the issue touches: the files involved, the patterns already in use, and anything similar that can be reused.
 - For a bug, find the cause and point to it (`file:line`). If reproducing it is cheap and safe (a test, a command, a page on the local dev server), reproduce it and say whether it did. A bug that won't reproduce is an open question, not something to plan around.
 - Ask about anything the issue leaves open that changes the approach, with `AskUserQuestion`, before presenting the plan.
-- Write a plan that covers the cause (for a bug), the approach, the files to change, how to verify it (with a regression test where the project has tests), and how it ships, by the reference's "How it ships." The user can change that when they approve the plan. When a deploy is set up (step 6), say the work goes on to a deploy for review, QA, and a handoff when a handoff skill is set.
+- Write a plan that covers the cause (for a bug), the approach, the files to change, how to verify it (with a regression test where the project has tests), and how it ships, by the reference's "How it ships." The user can change that when they approve the plan. When a deploy is set up (step 6), say the work goes on to a deploy for review, QA, and a handoff when there's a handoff skill.
 - Present it with `ExitPlanMode`. Don't build anything until it's approved. Approval means the user accepted the plan or said to go ahead in chat. A switch out of plan mode on its own isn't approval.
 
 ## 5. After approval
@@ -141,7 +141,7 @@ If something still fails after the second round, stop. Make sure that last faili
 
 ### Hand off
 
-With a handoff skill set, invoke it with the issue or ticket and `handoff` (`<ref> handoff`), and pass it the QA verdict, the URL that was checked, and anything the deploy said going live still needs. Those steps go in its reply under a bold `Deployment notes:` label, which is where `cadgentic:go-live` reads them. It drafts the reply on the tracker and decides whether and when it posts. If it says it doesn't handle this tracker, there's no handoff.
+With a handoff skill, invoke it with the issue or ticket and `handoff` (`<ref> handoff`). Pass it qa's report (the verdict, the environment and URL it checked, and what it couldn't check), the branch, the base branch, the pull request's URL, and anything the deploy said going live still needs. Those steps go in its reply under a bold `Deployment notes:` label, which is where `cadgentic:go-live` reads them. It drafts the reply on the tracker and decides whether and when it posts. If it says it doesn't handle this tracker, there's no handoff.
 
 Return the pull request's URL, the QA verdict, and where the handoff stands.
 

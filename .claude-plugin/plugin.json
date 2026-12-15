@@ -1,6 +1,6 @@
 {
   "name": "cadgentic",
-  "version": "0.17.0",
+  "version": "0.18.0",
   "description": "Workflow skills for Claude Code: commits, pull requests, issues, Jira tickets and docs passes written to one house style, deploys for review and QA of deployed work the way a reviewer checks it, approved Jira tickets deployed live, Jira worklogs posted from shorthand, Shopify theme syncs before a merge, a hook that keeps them in use, and SVG and image optimization.",
   "author": {
     "name": "Madison Meredith",
@@ -97,7 +97,7 @@
     "handoff_skill": {
       "type": "string",
       "title": "Handoff skill",
-      "description": "A skill the resolve skill calls with the issue or ticket and \"handoff\" once QA passes, or \"reply\" when the issue asks a question, to draft the reply on the tracker. Leave empty for no handoff.",
+      "description": "A skill the resolve skill calls with the issue or ticket and \"handoff\" once QA passes, or \"reply\" when the issue asks a question, to draft the reply on the tracker. Leave empty to use Cadgentic's own on Jira tickets. GitHub issues get no handoff without one.",
       "default": ""
     },
     "jira_approvers": {

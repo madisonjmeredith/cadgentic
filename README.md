@@ -87,7 +87,7 @@ claude plugin configure cadgentic@cadgentic --values-stdin < cadgentic-settings.
 
 Settings the file leaves out keep their values. The MCP server settings already point at the `atlassian` server from step 2. Keep the file with your team's internal notes and out of this repo, which is public.
 
-The voice skill, Jira voice skill, worklog voice skill, and handoff skill settings each name a skill you've installed yourself. Leave them empty unless you have one. Cadgentic then writes in its own house style and nothing gets handed off.
+The voice skill, Jira voice skill, worklog voice skill, and handoff skill settings each name a skill you've installed yourself. Leave them empty unless you have one. Cadgentic then writes in its own house style and hands Jira tickets off with its own handoff skill.
 
 ## Using it
 
@@ -111,7 +111,7 @@ Where the project is set up for it, `resolve` keeps going: it deploys the work f
 
 Once a reviewer approves a Jira ticket, `/cadgentic:go-live ABC-123` deploys it to production. See [Going live](#going-live).
 
-When an issue asks a question instead of for a change and a handoff skill is set, `resolve` researches it and drafts an answer. The draft waits for you to read it before anything is posted. Without a handoff skill, `resolve` asks how you want to proceed.
+When a Jira ticket asks a question instead of for a change, `resolve` researches it and drafts an answer. So does a GitHub issue when a handoff skill is set. The draft waits for you to read it before anything is posted. On a GitHub issue without a handoff skill, `resolve` asks how you want to proceed instead.
 
 ### Committing and opening pull requests
 
@@ -163,7 +163,7 @@ These Claude reaches for on its own:
 | Jira assignee (`jira_assignee`) | empty | The account ID or email of whoever reviews tickets for findings on work projects, such as a project manager. Each ticket is assigned to them and tags them, apart from findings that only affect developers, which go to you. Empty sends work-project findings to GitHub like any other. |
 | Jira voice skill (`jira_voice_skill`) | empty | A skill that writes a Jira ticket's title and description in your own voice. Empty uses Cadgentic's house style. |
 | Worklog voice skill (`worklog_voice_skill`) | empty | A skill that writes the descriptions on the worklogs `log-time` posts, in your own voice. Empty uses Cadgentic's house style. |
-| Handoff skill (`handoff_skill`) | empty | A skill that drafts `resolve`'s reply on the issue or ticket once QA passes, or its answer to one that asks a question. Empty means no handoff. |
+| Handoff skill (`handoff_skill`) | empty | A skill that drafts `resolve`'s reply on the issue or ticket once QA passes, or its answer to one that asks a question. Empty uses Cadgentic's own `handoff` on a Jira ticket and gives a GitHub issue no handoff. |
 | Jira approvers (`jira_approvers`) | empty | Comma-separated account IDs or emails of the people whose approval sends a ticket live. go-live won't run while it's empty. |
 | In-progress status (`jira_in_progress_status`) | `In Progress` | The status `resolve` moves a Jira ticket to when it starts planning. Empty leaves the status alone. |
 | Testing status (`jira_testing_status`) | `Testing` | The status `resolve` moves a Jira ticket to just before QA. Empty leaves the status alone. |
@@ -176,7 +176,7 @@ These Claude reaches for on its own:
 
 ## Deploying for review
 
-After the pull request, `resolve` can deploy the work where a reviewer can see it, check it there with the qa skill, and hand it off. Every project deploys for review its own way. Cadgentic's own deploy covers the projects in [What Cadgentic's deploy covers](#what-cadgentics-deploy-covers), a project can bring its own steps, and the handoff is a skill named in the settings. Cadgentic keeps the order they run in.
+After the pull request, `resolve` can deploy the work where a reviewer can see it, check it there with the qa skill, and hand it off. Every project deploys for review its own way. Cadgentic's own deploy covers the projects in [What Cadgentic's deploy covers](#what-cadgentics-deploy-covers), a project can bring its own steps, and the handoff is Cadgentic's own on a Jira ticket unless the settings name a skill of yours. Cadgentic keeps the order they run in.
 
 The deploy comes from the first of these the project has:
 
@@ -193,7 +193,14 @@ The deploy comes from the first of these the project has:
 
 Once the deploy lands, a Jira ticket moves to the testing status and the qa skill checks the work. A failure gets fixed, deployed again, and checked again, up to two rounds. Work that still fails stops there.
 
-When it passes, `resolve` calls the handoff skill with the issue or ticket and `handoff`, along with the QA verdict and anything going live still needs. When an issue asks a question instead of for a change, `resolve` does the research and calls the same skill with `reply`. That draft waits for you to read it before anything is posted.
+When it passes, `resolve` calls the handoff skill with the issue or ticket and `handoff`, along with qa's report and anything going live still needs. When an issue asks a question instead of for a change, `resolve` does the research and calls the same skill with `reply`. That draft waits for you to read it before anything is posted.
+
+With the handoff skill setting empty, a Jira ticket gets Cadgentic's own `handoff`, written in the house style:
+
+- A handoff tags the reporter, says where the work is ready for review and what changed, and links the page qa checked. Steps going live still needs go under a `Deployment notes:` line. It waits for your go-ahead, then posts the comment, assigns the ticket to the reporter, and moves it to the testing status if it isn't there yet.
+- A reply answers the ticket's question. When the ticket asks for hours, a Sonnet agent reads the code and sizes each part the client can choose between in Claude hours. It doesn't err low the way a finding's estimate does, since the client asked, but a Shopify part over 4 hours says what takes the time. The reply posts only once you say so.
+
+A GitHub issue gets no handoff unless you set one. Merging the pull request closes it, and qa's result is already on the pull request.
 
 ### What Cadgentic's deploy covers
 
@@ -250,7 +257,7 @@ If the Deploy run after the push fails, go-live stops with its log. It doesn't p
 
 ### Deployment notes
 
-Some work needs a step the branch can't carry before it's live, like a setting in an admin or a reindex. go-live looks for those under a bold `Deployment notes:` label in your own comments on the ticket. That's where your handoff skill should write them, since `resolve` hands it whatever the deploy said going live still needs. Only your comments count, and a step anyone else adds is a hold.
+Some work needs a step the branch can't carry before it's live, like a setting in an admin or a reindex. go-live looks for those under a bold `Deployment notes:` label in your own comments on the ticket. Cadgentic's handoff writes them there, and a handoff skill of your own should too, since `resolve` hands it whatever the deploy said going live still needs. Only your comments count, and a step anyone else adds is a hold.
 
 A ticket with deployment notes never deploys on a clean read alone. go-live lists each step with whether it runs before or after the push and who does it, then waits for your go-ahead. Claude takes a step only when the note says exactly what to do and it already has the access. Everything else is yours.
 
