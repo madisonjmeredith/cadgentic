@@ -35,7 +35,7 @@ my $trailing_slash = qr{^(js|mjs|cjs|jsx|ts|tsx|mts|cts|vue|svelte|astro|php|pht
                           kt|kts|go|rs|swift|dart|scala|groovy|gradle|jsonc|json5|liquid|html|htm|twig)$}x;
 my $strings = qr{"[^"\\]*(?:\\.[^"\\]*)*"|'[^'\\]*(?:\\.[^'\\]*)*'|`[^`\\]*(?:\\.[^`\\]*)*`};
 
-my ($file, $line, $hash_ok, $slash_ok, $trailer, @openers, $in_block, $closer);
+my ($file, $hash_ok, $slash_ok, $trailer, @openers, $in_block, $closer);
 
 sub skip_file {
     my $f = shift;
@@ -75,32 +75,6 @@ sub is_comment {
     return 0;
 }
 
-# A hunk starts anywhere in the file, so the block state at its first line comes
-# from the file itself, not from the diff: lines changed inside an existing block
-# comment have no opener of their own.
-sub block_state_before {
-    my ($f, $upto) = @_;
-    open my $fh, '<', $f or return (0, '');
-    my ($in, $cl, $n) = (0, '', 0);
-    while (my $l = <$fh>) {
-        last if ++$n >= $upto;
-        chomp $l;
-        if ($in) {
-            $in = 0 if $l =~ $cl;
-            next;
-        }
-        for (@openers) {
-            my ($open, $close) = @$_;
-            my ($rest) = $l =~ $open or next;
-            $cl = $close;
-            $in = $rest !~ $cl;
-            last;
-        }
-    }
-    close $fh;
-    return ($in, $cl);
-}
-
 sub report {
     my ($n, $l) = @_;
     return if $l =~ $directive || $l !~ /[A-Za-z]/ || $l =~ /^\s*\{%-?\s*(end)?comment\s*-?%\}\s*$/;
@@ -109,33 +83,27 @@ sub report {
     print "$file:$n: $t\n";
 }
 
-open my $diff, '-|', 'git', 'diff', '--unified=0', '--no-color', '--no-ext-diff', $base, '--' or die "git diff failed\n";
-my $skipping = 0;
-my $need_state = 0;
+sub scan {
+    my ($f, $added) = @_;
+    return if -l $f;
+    set_file($f);
+    open my $fh, '<', $f or return;
+    while (my $l = <$fh>) {
+        chomp $l;
+        report($., $l) if is_comment($l) && (!$added || $added->{$.});
+    }
+}
+
+my (%added, $path);
+open my $diff, '-|', 'git', '-c', 'core.quotePath=false', 'diff', '--unified=0', '--no-prefix', '--no-color', '--no-ext-diff',
+    $base, '--' or die "git diff failed\n";
 while (<$diff>) {
-    chomp;
-    if (/^\+\+\+ (?:b\/)?(.*)$/) {
-        $skipping = $1 eq '/dev/null' || skip_file($1);
-        set_file($1) unless $skipping;
-        next;
-    }
-    next if $skipping || /^(---|diff |index |new file|deleted file|similarity|rename|old mode|new mode)/;
-    if (/^@@ -\S+ \+(\d+)/) { $line = $1; $need_state = 1; next }
-    if (/^\+(.*)$/) {
-        ($in_block, $closer) = block_state_before($file, $line) if $need_state;
-        $need_state = 0;
-        report($line, $1) if is_comment($1);
-        $line++;
-    }
+    if (/^\+\+\+ (.*?)\t?$/) { $path = $1 }
+    elsif (/^@@ -\S+ \+(\d+)(?:,(\d+))?/) { $added{$path}{$_} = 1 for $1 .. $1 + ($2 // 1) - 1 }
 }
 close $diff;
 
+scan($_, $added{$_}) for grep { !skip_file($_) } sort keys %added;
 for my $f (split /\0/, `git ls-files --others --exclude-standard -z`) {
-    next if skip_file($f) || -B $f;
-    set_file($f);
-    open my $fh, '<', $f or next;
-    while (my $l = <$fh>) {
-        chomp $l;
-        report($., $l) if is_comment($l);
-    }
+    scan($f) unless skip_file($f) || -B $f;
 }
