@@ -45,7 +45,7 @@ Pass the Jira site setting as `cloudId` on every call. When it's empty, call `ge
 Make these calls in parallel:
 
 - `atlassianUserInfo`, for the user's own account ID.
-- `getJiraIssue` with `issueIdOrKey`, `fields: ["summary", "description", "status", "reporter", "assignee"]`, `view: "full"`, and `responseContentFormat: "markdown"`.
+- `getJiraIssue` with `issueIdOrKey`, `fields: ["summary", "description", "status", "reporter", "assignee", "parent", "issuelinks"]`, `view: "full"`, and `responseContentFormat: "markdown"`.
 - `listJiraIssueComments` with `orderBy: "created"`, `view: "evidence"`, and `responseContentFormat: "markdown"`. Page with `startAt` until `isLast` is true, so the latest comment is never missed.
 
 From the comments, note:
@@ -82,7 +82,8 @@ A mention needs HTML, so the comment goes to Jira as HTML. Build the body like t
 
 1. `<p><span data-type="mention" data-user-id="<account ID>">@<Display Name></span></p>`, left out when no one is tagged. The account ID and display name come from the ticket's `reporter` field or the answered comment's author.
 2. The comment: each paragraph a `<p>`, lists as `<ul>` or `<ol>` (a sub-item is a nested list inside its `<li>`), links as `<a href="<url>"><url></a>`, and backticks as `<code>`. Escape `&`, `<`, and `>` in the text.
-3. `Deployment notes:` as `<strong>Deployment notes:</strong>`, with its list after it. It's the only bold.
-4. The trailer, last: the attribution line Claude Code's instructions give for pull requests in this session, or `🤖 Generated with <a href="https://claude.com/claude-code">Claude Code</a>` if there isn't one.
+3. Each ticket key the comment names, written `<a href="https://<site>/browse/<KEY>" data-card-appearance="inline"></a>`. Jira shows it as a smart link with the key and the ticket's title, so the anchor stays empty and the key isn't repeated beside it. A match of `[A-Z][A-Z0-9]+-[0-9]+` outside `<code>` and outside a link is a key when it's this ticket, its `parent`, one of its `issuelinks`, or one `getJiraIssue` finds with `fields: ["summary"]`, with one call per other match, in parallel. Any other match, like UTF-8 or SHA-256, stays as text.
+4. `Deployment notes:` as `<strong>Deployment notes:</strong>`, with its list after it. It's the only bold.
+5. The trailer, last: the attribution line Claude Code's instructions give for pull requests in this session, or `🤖 Generated with <a href="https://claude.com/claude-code">Claude Code</a>` if there isn't one.
 
 Post it with `addOrEditJiraIssueComment`, `issueIdOrKey`, `contentFormat: "html"`, and the body as `commentBody`. If the outcome is unknown, like a timeout, read the comments again before trying again, and never post a second copy. Its link is `https://<site>/browse/<KEY>?focusedCommentId=<commentId>`.

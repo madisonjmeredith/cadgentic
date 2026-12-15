@@ -53,6 +53,7 @@ Invoke the `cadgentic:house-style` skill's **repo** type for a Jira handoff comm
 The writer owns the words. This skill owns the shape, so ask for it and check what comes back:
 
 - No tag line and no trailer. This skill adds both.
+- Another ticket named by its bare key (`ABC-123`), not as a link or in backticks. Posting links it.
 - A first line saying where the work is ready for review, naming the environment as qa did.
 - What changed: a list with one line per change, or a single sentence when it's one change.
 - The URL qa checked, written out in full with its query string kept, since a theme ID rides in it. Several pages go one per line, each with a short label.

@@ -73,6 +73,7 @@ Invoke the `cadgentic:house-style` skill's **repo** type for a Jira reply. Pass 
 The writer owns the words. This skill owns the shape, so ask for it and check what comes back:
 
 - No tag line and no trailer. This skill adds both.
+- Another ticket named by its bare key (`ABC-123`), not as a link or in backticks. Posting links it.
 - Hours are a range in plain hours that says what it covers (`2-3 hours, including QA and deployment`). The comment never says "Claude hours."
 - Ranges are split by the parts above and nothing finer.
 

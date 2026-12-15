@@ -118,6 +118,7 @@ Pass the writer the finding, the related ticket's key or that no ticket relates,
 The writer owns the words. This skill owns the shape, so ask for it and check what comes back:
 
 - `Title: <title>`, a blank line, then the description.
+- Another ticket named by its bare key (`ABC-123`), not as a link or in backticks. Step 5 links it.
 - `[screenshot]` on a line of its own where the image belongs, when one is attached.
 - `Estimate: <range> hours` as the last line above the rule (`hour` when the high end is 1), followed by the `TAKES THE TIME` sentence when there is one.
 - A `---` line, then `Developer notes:` and the technical detail, with the fix after a `To fix it:` line.
@@ -128,9 +129,10 @@ The assignee is tagged at the top, and a mention needs HTML, so the description 
 
 1. `<p><span data-type="mention" data-user-id="<account ID>">@<Display Name></span></p>`, left out when the ticket is for the developer
 2. The writer's description: each paragraph a `<p>`, lists as `<ul>` or `<ol>`, links as `<a href="...">`, backticks as `<code>`, and the `---` line as `<hr>`. Escape `&`, `<`, and `>` in the text.
-3. `Estimate: <range> hours` (without the sentence after it), `Developer notes:`, and `To fix it:` in `<strong>`.
-4. Leave out the `[screenshot]` line for now, and note where it was.
-5. The trailer, last: the attribution line Claude Code's instructions give for pull requests in this session, or `🤖 Generated with <a href="https://claude.com/claude-code">Claude Code</a>` if there isn't one. When the writer setting isn't empty and the voice label setting ("${user_config.voice_label}") isn't either, add a space and the label.
+3. Each ticket key the description names, written `<a href="https://<site>/browse/<KEY>" data-card-appearance="inline"></a>`. Jira shows it as a smart link with the key and the ticket's title, so the anchor stays empty and the key isn't repeated beside it. A match of `[A-Z][A-Z0-9]+-[0-9]+` outside `<code>` and outside a link is a key when it's the related ticket, a ticket step 2's search returned, or one `getJiraIssue` finds with `fields: ["summary"]`, with one call per other match, in parallel. Any other match, like UTF-8 or SHA-256, stays as text.
+4. `Estimate: <range> hours` (without the sentence after it), `Developer notes:`, and `To fix it:` in `<strong>`.
+5. Leave out the `[screenshot]` line for now, and note where it was.
+6. The trailer, last: the attribution line Claude Code's instructions give for pull requests in this session, or `🤖 Generated with <a href="https://claude.com/claude-code">Claude Code</a>` if there isn't one. When the writer setting isn't empty and the voice label setting ("${user_config.voice_label}") isn't either, add a space and the label.
 
 ## 6. File it
 
