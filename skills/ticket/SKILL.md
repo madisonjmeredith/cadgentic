@@ -90,7 +90,14 @@ If it doesn't reply in that form, file the ticket without an estimate and say so
 **The screenshot.** Take one only when the problem shows on a page anyone can open at a URL, without signing in, typing anything, or changing anything: a storefront page or a preview link. Skip it for an admin, a signed-in page, a state that takes setup (a cart with items in it), and anything that isn't visible on a page.
 
 - Use a browser tool the session has, in a new page or tab. Capture the part that shows the problem, at a mobile width when that's where it shows.
-- Save it in a temporary folder, and run the `cadgentic:optimize-image` skill on it before it goes anywhere.
+- Save it where the browser tool can write and git won't list it. The chrome-devtools server writes only inside the session's working directory (the folder the session started in), so make a folder there that ignores itself:
+
+  ```bash
+  dir=$(mktemp -d "<the session's working directory>/.ticket-screenshot.XXXXXX") && printf '*\n' > "$dir/.gitignore" && echo "$dir"
+  ```
+
+  Pass a file in the folder it prints as the screenshot's `filePath`. Without one, the server saves nothing. Move the file to a new folder in the session's scratchpad (or under `$TMPDIR` when the session has none). Then remove the printed folder with `rm <folder>/.gitignore` and `rmdir <folder>`, whether the screenshot worked or not.
+- Run the `cadgentic:optimize-image` skill on the moved file before it goes anywhere.
 - If any of this fails, file without a screenshot and say so.
 
 ## 4. Write it
