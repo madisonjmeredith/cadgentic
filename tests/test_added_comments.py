@@ -53,6 +53,21 @@ class AddedCommentsTest(unittest.TestCase):
         self.write("b.py", '"""Module summary."""\n\nX = 1\n')
         self.assertEqual(self.run_script(), ['b.py:1: """Module summary."""'])
 
+    def test_markers_after_code(self):
+        self.write("calc.py", "def half(n):\n    return n // 2\n\n\ndef third(n):\n    return n // 3  # round down\n")
+        self.write("label.js", 'const label = "Item # " + n;\nconst s = "a // b"; // shown in the cart\n')
+        self.write("run.sh", 'echo "a # b"\necho done # tell the user\n')
+        self.write("tabs.liquid", "<p>Order # {{ order.name }}</p>\n{%- # note -%}\n<script>\n  init(); // after load\n"
+                                  '</script>\n{% schema %}\n{"info": "Links to # followed by this anchor."}\n'
+                                  "{% endschema %}\n")
+        self.assertEqual(self.run_script(), [
+            "calc.py:6: return n // 3  # round down",
+            'label.js:2: const s = "a // b"; // shown in the cart',
+            "run.sh:2: echo done # tell the user",
+            "tabs.liquid:2: {%- # note -%}",
+            "tabs.liquid:4: init(); // after load",
+        ])
+
 
 if __name__ == "__main__":
     unittest.main()

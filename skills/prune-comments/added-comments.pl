@@ -30,8 +30,12 @@ my @blocks = (
     [qr{^\s*\{#(.*)},                     qr{#\}}],
 );
 my @docstrings = ([qr{^\s*[rRuU]?"""(.*)}, qr{"""}], [qr{^\s*[rRuU]?'''(.*)}, qr{'''}]);
+my $trailing_hash  = qr{^(|sh|bash|zsh|fish|py|pyi|rb|rake|pl|pm|yml|yaml|toml|ini|cfg|conf|env|r|ex|exs|tf|hcl|ps1|mk)$};
+my $trailing_slash = qr{^(js|mjs|cjs|jsx|ts|tsx|mts|cts|vue|svelte|astro|php|phtml|scss|sass|less|c|h|cc|cpp|hpp|cs|java|
+                          kt|kts|go|rs|swift|dart|scala|groovy|gradle|jsonc|json5|liquid|html|htm|twig)$}x;
+my $strings = qr{"[^"\\]*(?:\\.[^"\\]*)*"|'[^'\\]*(?:\\.[^'\\]*)*'|`[^`\\]*(?:\\.[^`\\]*)*`};
 
-my ($file, $line, %hash_ok, %slash_ok, @openers, $in_block, $closer);
+my ($file, $line, $hash_ok, $slash_ok, $trailer, @openers, $in_block, $closer);
 
 sub skip_file {
     my $f = shift;
@@ -43,8 +47,9 @@ sub set_file {
     $file = shift;
     my ($ext) = $file =~ m{\.([^./]+)$};
     $ext = lc($ext // '');
-    $hash_ok{$file}  = $ext !~ /^(css|scss|less)$/;
-    $slash_ok{$file} = $ext ne 'css';
+    $hash_ok  = $ext !~ /^(css|scss|less)$/;
+    $slash_ok = $ext ne 'css';
+    $trailer  = $ext =~ $trailing_hash ? qr{#} : $ext =~ $trailing_slash ? qr{//} : undef;
     @openers = (@blocks, $ext eq 'py' ? @docstrings : ());
     $in_block = 0;
 }
@@ -62,8 +67,9 @@ sub is_comment {
         $in_block = $rest !~ $closer;
         return 1;
     }
-    return 1 if $slash_ok{$file} && $l =~ m{^\s*//|\s//\s};
-    return 1 if $hash_ok{$file} && $l =~ /^\s*#(\s|$)|\s#\s/;
+    return 1 if $slash_ok && $l =~ m{^\s*//};
+    return 1 if $hash_ok && $l =~ /^\s*#(\s|$)/;
+    return 1 if $trailer && $l =~ /$trailer\s/ && ($l =~ s/$strings//gr) =~ /\s$trailer\s/;
     return 1 if $l =~ m{^\s*(--\s|\{%-?\s*#|\*(\s|/|$))|<!--};
     return 0;
 }
