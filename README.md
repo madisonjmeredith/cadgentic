@@ -117,7 +117,7 @@ When an issue asks a question instead of for a change and a handoff skill is set
 
 ### Committing and opening pull requests
 
-Ask Claude to commit, or run `/cadgentic:commit`. Every commit gets its own run of the skill: a simplify pass when the diff warrants one, a comment-pruning pass every time, and then the message. Add `mine` for work that's yours alone, which leaves off the co-author trailer.
+Ask Claude to commit, or run `/cadgentic:commit`. Every commit gets its own run of the skill: a simplify pass when the diff warrants one, a comment-pruning pass every time, and then the message. The skill that writes the message loads once per session. Later commits reuse it until a compaction clears it out. Add `mine` for work that's yours alone, which leaves off the co-author trailer.
 
 `/cadgentic:pull-request` opens the pull request after a docs pass over the commits going out. It never merges.
 

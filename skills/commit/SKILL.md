@@ -36,6 +36,8 @@ Voice skill setting: "${user_config.voice_skill}" (empty means none).
 
 Pass the writer the diff, the ticket (on work projects), anything the user said about the change, and the prune-comments notes. Those are the only sources the message may draw on. Use the text it returns as the message without stopping for review, unless the user asked to see it first.
 
+Load the writer once per session. When it already wrote a commit message earlier in this session, and its instructions and the references it read are still in the conversation, write this message from them yourself instead of invoking it again. Every rule it gave still applies, including any check it runs over a draft, and so does the list of sources above. After a compaction (`/compact` or an automatic one), its instructions are no longer in the conversation, so invoke it again. Loading it for a pull request or an issue doesn't count.
+
 ### Format
 
 ```
