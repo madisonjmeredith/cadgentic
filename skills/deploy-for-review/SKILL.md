@@ -158,11 +158,15 @@ Never push the base branch and never merge into it, on `origin` or on the Cloud 
    ```
    git fetch <cloud> staging
    git show -s --format=%ct <cloud>/staging
-   curl -s -o /dev/null -w '%{http_code}\n' <staging URL>
-   curl -s <staging URL> | grep -o 'static/version[0-9]*' | head -1
+   curl -s -o /dev/null -A '<browser user agent>' -w '%{http_code} %header{cf-mitigated}\n' <staging URL>
+   curl -s -A '<browser user agent>' <staging URL> | grep -o 'static/version[0-9]*' | head -1
    ```
 
-   The number after `version` is when the live build ran, in Unix time, and it has to be the later of the two. A 503 is maintenance mode, and an older build with a 200 is the last deploy still serving. Either way a deploy is still going: wait a few minutes at a time (a background `sleep 180`) and look again. If it hasn't landed after 30 minutes, stop and report it. If the page's static URLs carry no version, go by the log alone, and stop when the log doesn't say, since nothing else confirms the deploy.
+   The user agent is a desktop Chrome one (`Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36`), since some proxies in front of a site refuse curl's own. When the notes list HTTP Basic Auth credentials for the host, add `-u '<user>:<password>'` to both requests.
+
+   The number after `version` is when the live build ran, in Unix time, and it has to be the later of the two. A 503 with nothing after the code is maintenance mode, and an older build with a 200 is the last deploy still serving. Either way a deploy is still going: wait a few minutes at a time (a background `sleep 180`) and look again. If it hasn't landed after 30 minutes, stop and report it.
+
+   When curl gets a 401 (credentials missing or wrong), a 403 (a proxy like Cloudflare refusing it), or any answer with `challenge` after the code, it can't see the site. Then, or when the page's static URLs carry no version, go by the log alone, and stop when the log doesn't say, since nothing else confirms the deploy.
 
 The rules are the staging flow's: the work's branch goes into `staging`, `staging` never goes into the work's branch, and nothing goes into the base branch.
 
