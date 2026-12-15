@@ -97,6 +97,11 @@ class AddedCommentsTest(unittest.TestCase):
             "tabs.liquid:3: Added a second line here.",
         ])
 
+    def test_code_after_a_multiline_string(self):
+        self.write("a.py", 'SQL = """\nSELECT 1\n"""\nHELP = dedent("""\n    Usage: run it.\n""")\n\n\n'
+                           'def f(x):\n    return x * 2\n')
+        self.assertEqual(self.run_script(), [])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -35,7 +35,7 @@ my $trailing_slash = qr{^(js|mjs|cjs|jsx|ts|tsx|mts|cts|vue|svelte|astro|php|pht
                           kt|kts|go|rs|swift|dart|scala|groovy|gradle|jsonc|json5|liquid|html|htm|twig)$}x;
 my $strings = qr{"[^"\\]*(?:\\.[^"\\]*)*"|'[^'\\]*(?:\\.[^'\\]*)*'|`[^`\\]*(?:\\.[^`\\]*)*`};
 
-my ($file, $hash_ok, $slash_ok, $trailer, @openers, $in_block, $closer);
+my ($file, $hash_ok, $slash_ok, $trailer, @openers, @triple_quotes, $in_block, $closer, $in_string);
 
 sub skip_file {
     my $f = shift;
@@ -51,6 +51,7 @@ sub set_file {
     $slash_ok = $ext ne 'css';
     $trailer  = $ext =~ $trailing_hash ? qr{#} : $ext =~ $trailing_slash ? qr{//} : undef;
     @openers = (@blocks, $ext eq 'py' ? @docstrings : ());
+    @triple_quotes = $ext eq 'py' ? map { $_->[1] } @docstrings : ();
     $in_block = 0;
 }
 
@@ -58,17 +59,22 @@ sub is_comment {
     my $l = shift;
     if ($in_block) {
         $in_block = 0 if $l =~ $closer;
-        return 1;
+        return !$in_string;
     }
     for (@openers) {
         my ($open, $close) = @$_;
         my ($rest) = $l =~ $open or next;
-        $closer = $close;
+        ($closer, $in_string) = ($close, 0);
         $in_block = $rest !~ $closer;
         return 1;
     }
     return 1 if $slash_ok && $l =~ m{^\s*//};
     return 1 if $hash_ok && $l =~ /^\s*#(\s|$)/;
+    for my $q (@triple_quotes) {
+        next unless (() = $l =~ /$q/g) % 2;
+        ($in_block, $closer, $in_string) = (1, $q, 1);
+        return 0;
+    }
     return 1 if $trailer && $l =~ /$trailer\s/ && ($l =~ s/$strings//gr) =~ /\s$trailer\s/;
     return 1 if $l =~ m{^\s*(--\s|\{%-?\s*#|\*(\s|/|$))};
     return 1 if $l =~ /<!--/ && ($l =~ s/$strings//gr) =~ /<!--/;
