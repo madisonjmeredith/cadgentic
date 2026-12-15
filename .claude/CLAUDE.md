@@ -25,7 +25,7 @@ python3 -m unittest tests.test_git_guard.GitGuardTest.test_off_switch    # one h
 - qa-checker is the one agent whose rules live in its definition, not the brief. qa falls back to reading `agents/qa-checker.md` by a path relative to its skill folder, so moving either file means updating that path.
 - commit runs prune-comments' `added-comments.pl` by a path relative to its own skill folder, and loads prune-comments only when the script prints something. Moving or renaming the script means updating that path.
 - On a work project, commit pushes a docs-only change straight to an open pull request because update-docs would stop on it. Its docs-only test is update-docs' step 1 stop, so a change to one means changing the other.
-- ticket, qa, resolve, and go-live call Atlassian's v2 MCP tools by name (`createJiraIssue`, `getJiraIssue`, `listJiraIssueComments`, `downloadJiraIssueAttachment`). The v1 endpoint used other names, so a server still on v1 fails to load them.
+- ticket, qa, resolve, and go-live call Atlassian's v2 MCP tools by name (`createJiraIssue`, `getJiraIssue`, `listJiraIssueComments`, `downloadJiraIssueAttachment`). The v1 endpoint used other names, so a server still on v1 fails to load them. The v2 server sometimes sends a short list instead, where most tools run through `discover` and the execute tools, so a skill that loads a tool missing from that list needs a fallback like resolve's Jira reference.
 
 ## Constraints
 

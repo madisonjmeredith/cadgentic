@@ -35,10 +35,12 @@ If the assignee setting is empty, say Jira filing isn't set up and stop.
 The tools are named `mcp__<server>__<tool>`, with the Jira MCP server setting (or the Bitbucket one) as `<server>`. They're usually deferred, so load them in one `ToolSearch` call:
 
 ```
-select:mcp__<server>__getAccessibleAtlassianResources,mcp__<server>__atlassianUserInfo,mcp__<server>__lookupJiraAccountId,mcp__<server>__getJiraUser,mcp__<server>__searchJiraIssuesUsingJql,mcp__<server>__getJiraIssue,mcp__<server>__addOrEditJiraIssueComment,mcp__<server>__listJiraProjectIssueTypesMetadata,mcp__<server>__createJiraIssue,mcp__<server>__editJiraIssue,mcp__<server>__createJiraIssueLink,mcp__<server>__uploadAttachmentToJiraIssue,mcp__<server>__getContentFormatGuide
+select:mcp__<server>__getAccessibleAtlassianResources,mcp__<server>__atlassianUserInfo,mcp__<server>__lookupJiraAccountId,mcp__<server>__getJiraUser,mcp__<server>__searchJiraIssuesUsingJql,mcp__<server>__getJiraIssue,mcp__<server>__addOrEditJiraIssueComment,mcp__<server>__listJiraProjectIssueTypesMetadata,mcp__<server>__createJiraIssue,mcp__<server>__editJiraIssue,mcp__<server>__createJiraIssueLink,mcp__<server>__uploadAttachmentToJiraIssue,mcp__<server>__getContentFormatGuide,mcp__<server>__discover,mcp__<server>__executeRead,mcp__<server>__executeWrite
 ```
 
-These are the names in Atlassian's v2 server (`https://mcp.atlassian.com/v2/mcp`). If they don't load, the server is probably on the retired v1 endpoint. Say so and stop.
+These are the names on Atlassian's v2 server (`https://mcp.atlassian.com/v2/mcp`). If `searchJiraIssuesUsingJql` and `createJiraIssue` don't load, say the Jira server isn't connected, the setting names the wrong one, or it's still on the retired v1 endpoint, and stop.
+
+Some sessions get a shorter list from the same server, where `lookupJiraAccountId`, `getJiraUser`, `listJiraProjectIssueTypesMetadata`, `createJiraIssueLink`, `uploadAttachmentToJiraIssue`, and `getContentFormatGuide` aren't tools of their own. For each one that's missing, call `discover` with a query that says what it does, in parallel. Its result gives the tool's `inputs` and the `executeTool` that runs it. Call that execute tool with the missing tool's `name`, the `cloudId`, and its usual arguments as `inputs`: `executeRead` with `name: "getJiraUser"`, `cloudId`, and `inputs: { accountId }`. Every call below to a missing tool goes that way, both phases of the upload included. If `discover` or the execute tool it names didn't load, stop before filing when this step needs a tool that's missing, and say which. A step 7 tool that's missing counts as a failed link or screenshot.
 
 Pass the site setting as `cloudId` on every call. When it's empty, call `getAccessibleAtlassianResources` first and use the site if there's only one. With several, stop and say to set the Jira site setting.
 
