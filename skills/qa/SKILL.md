@@ -118,27 +118,23 @@ A change in the layout, or in anything else every page renders, doesn't call for
 
 Never make up a path, a product, or a record. Find a real one on the site, e.g., by following a link from a listing page.
 
-**Whether the environment is locked.** The checker's first choice of browser has no logins, so find out now whether it can get in:
+**Whether the environment is locked.** The checker's first choice of browser has no logins, so find out now whether it can get in. Send a browser's user agent, since some proxies in front of a site refuse curl's own, and print the auth header:
 
 ```bash
-curl -s -o /dev/null -L -w '%{http_code} %{url_effective}\n' '<URL>'
+curl -s -o /dev/null -L -A 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36' -w '%{http_code} %{url_effective} %header{www-authenticate}\n' '<URL>'
 ```
 
 A final URL on a storefront password page means the environment is locked. Note that for the brief in step 5, along with the URL of this project's local dev server if one is already running. Don't start one for this.
 
-A `401` means HTTP Basic Auth, which the checker can sign in to. Take the credentials from the project's notes, and confirm they work before handing them over:
+A `401` with `Basic` after it means HTTP Basic Auth, which the checker can sign in to. Take the credentials from the project's notes, and confirm they work before handing them over: run the same probe with `-u '<user>:<password>'` added. That has to return 200. With no credentials, or ones that don't work, treat the site as locked, and tell the checker it's HTTP auth that locks it.
 
-```bash
-curl -s -o /dev/null -L -w '%{http_code} %{url_effective}\n' -u '<user>:<password>' '<URL>'
-```
-
-That has to return 200. With no credentials, or ones that don't work, treat the site as locked.
+A `403`, `429`, or `503` usually comes from a proxy in front of the site, like Cloudflare, that refused the probe, so the site may be behind HTTP Basic Auth too. Hand over any Basic Auth credentials the notes list for the host, marked unconfirmed, and the checker's sign-in shows whether they work. With none, tell the checker the site may be behind HTTP auth.
 
 A final URL on a login page, when that isn't the page asked for, means the site shows nothing until a visitor signs in. When the project's notes give a login for that site, the checker can sign in with it on the login page. Without one, whatever is behind the login can't be checked.
 
 Credentials and logins go in the checker's brief and nowhere else: never in the report, the pull request comment, or a URL written in either.
 
-Any other result, a bot challenge included, the checker works out for itself.
+Any other result the checker works out for itself.
 
 **The build marker:** something the checker can read on the page to confirm it's the build under review, like a theme ID or a version in a meta tag. The project's notes or the platform reference may name one. Otherwise there's none.
 
@@ -185,12 +181,12 @@ The session that built the change knows what it meant to build, and sees that. S
 - The checklist, grouped by page, and the URLs.
 - The build marker and the value it should have, if there is one.
 - Whether anything is about appearance. When the change has nothing to see, say "No item is about appearance," which tells it to skip screenshots.
-- Whether the review environment is locked, and the local dev server's URL if one is running.
-- HTTP Basic Auth credentials, and a site login with its login page's URL, when step 3 found them.
+- Whether the review environment is locked or may be behind HTTP auth, and the local dev server's URL if one is running.
+- HTTP Basic Auth credentials, marked unconfirmed when a proxy kept the probe from checking them, and a site login with its login page's URL, when step 3 found them.
 - Where the same pages are without the change, or that there's nothing to compare against.
 - The project's browser notes: point it at the section of the project's CLAUDE.md that covers checking in the browser, if there is one.
 
-Don't give it the diff, the plan, the commit messages, or what you expect it to find. Don't paste the browser rules into the brief.
+Don't give it the diff, the plan, the commit messages, or what you expect it to find. Don't paste the browser rules into the brief, and don't tell it which browser to use: its definition decides that.
 
 Never a fork: it must not inherit this conversation. If `cadgentic:qa-checker` isn't among the available agent types, use a `general-purpose` agent with `model: "sonnet"`, and start its brief by telling it to read `${CLAUDE_SKILL_DIR}/../../agents/qa-checker.md` and follow it.
 

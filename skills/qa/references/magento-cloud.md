@@ -15,7 +15,7 @@ git show -s --format=%ct <cloud remote>/staging
 curl -s '<URL>' | grep -o 'static/version[0-9]*' | head -1
 ```
 
-The number after `version` is when the live build deployed its static files, in Unix time, and it has to be the later of the two. Add `-u '<user>:<password>'` to the `curl` on a site behind HTTP Basic Auth.
+The number after `version` is when the live build deployed its static files, in Unix time, and it has to be the later of the two. Give that `curl` the browser user agent from the skill's probe for whether the environment is locked, and add `-u '<user>:<password>'` when the notes list Basic Auth credentials for the host.
 
 A 503, or an older build, means a deploy is still going. Look again every few minutes, and say so and stop if it hasn't landed after 30.
 

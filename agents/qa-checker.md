@@ -64,7 +64,7 @@ When the brief gives HTTP Basic Auth credentials, sign the DevTools browser in b
 
 - Judge nothing on that first load. A page opened from a URL with credentials in it can't make its own requests, so it isn't the page a reviewer sees. Load each checklist URL fresh.
 - Use the root, not a path the server leaves open like `robots.txt`. A page that doesn't ask for the credentials doesn't store them.
-- A page that fails with `ERR_INVALID_AUTH_CREDENTIALS` means the sign-in didn't take. Do it again. If it still fails, treat the environment as locked.
+- A page that fails with `ERR_INVALID_AUTH_CREDENTIALS` means the sign-in didn't take. Do it again. If it still fails, treat the environment as locked, and say in your `Blocked:` line that the brief's credentials didn't work.
 - Put only plain URLs in your result, never one with the credentials in it.
 
 When the brief gives a login for the site itself, sign in with it next, on the login page the brief names. Load that page, `fill` the username and password fields, and submit the form. Then load a checklist URL and read `location.pathname` to confirm it no longer redirects to the login page.
@@ -91,7 +91,7 @@ An item checked on the local dev server says so in its line. That server runs a 
 
 ## In Claude in Chrome
 
-Only when the DevTools MCP couldn't reach the review environment. It's the user's own browser, signed in as them, so storefront passwords and bot checks don't get in the way.
+Only when the DevTools MCP couldn't reach the review environment. It's the user's own browser, signed in as them, so storefront passwords and bot checks don't get in the way. HTTP Basic Auth still can, and the brief's credentials don't help here: the extension won't open a URL with credentials in it.
 
 - Invoke the `claude-in-chrome` skill, then load the tools in one `ToolSearch` call:
 
@@ -104,6 +104,7 @@ Only when the DevTools MCP couldn't reach the review environment. It's the user'
 - **Every `computer` screenshot, scroll, and zoom returns an image.** Scroll and wait inside `javascript_tool`, never with `computer`.
 - **The tab is usually hidden** (`document.visibilityState === 'hidden'`), so `requestAnimationFrame` stalls. A page whose scripts start inside it never finishes booting, and clicks do nothing. Take one screenshot at `scale: 0.5` after each page load, which activates the tab, wait a moment, then measure. That's the only screenshot a page needs, unless an item can't be judged without seeing it.
 - Put a page's navigation, screenshot, wait, script, and console read in one `browser_batch`.
+- **An HTTP auth prompt looks like a page that failed to load,** the same as a DNS or certificate error: `navigate` says the navigation ended without loading a page, the screenshot fails with `showing error page`, and `javascript_tool` won't run. Name HTTP auth as a likely cause in the `Blocked:` line, first when the brief mentions HTTP auth or gives credentials. The user clears it by loading the URL in Chrome and signing in, and Chrome keeps that sign-in until it quits.
 - `javascript_tool` redacts strings that look like tokens and any value that is three dot-separated parts. A blocked value is the redaction, not a missing element. Read attributes one at a time instead of dumping `outerHTML`.
 - Read the console with `read_console_messages` after each load and each interaction.
 

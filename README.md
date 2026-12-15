@@ -292,6 +292,8 @@ Claude never runs it on its own, only when you type it. If your team uses Tempo,
 
 The qa skill can sign in to a review site behind HTTP Basic Auth or a login of its own. It reads the credentials from the project's own notes, so put them in a file that isn't committed, like `CLAUDE.local.md`. They go in the checking agent's brief and nowhere else. The report and the pull request comment never include them.
 
+List Basic Auth credentials under the host they're for. qa passes them along even when a proxy like Cloudflare hides whether the site asks for them. When the check has to run in your own Chrome, the agent can't sign in there, so it asks you to load the page and sign in to the prompt. Chrome keeps that sign-in until it quits.
+
 ## Getting an email for each ticket
 
 Cadgentic creates Jira tickets as your own Atlassian account. Jira doesn't email you about your own actions, including a ticket that mentions you. A Jira automation rule can send the email instead because automation does the sending and not your account:
