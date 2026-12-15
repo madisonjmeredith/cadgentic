@@ -69,7 +69,7 @@ sub is_comment {
         return 1;
     }
     return 1 if $slash_ok && $l =~ m{^\s*//};
-    return 1 if $hash_ok && $l =~ /^\s*#(\s|$)/;
+    return 1 if $hash_ok && $l =~ /^\s*#+(\s|$)/;
     for my $q (@triple_quotes) {
         next unless (() = $l =~ /$q/g) % 2;
         ($in_block, $closer, $in_string) = (1, $q, 1);
