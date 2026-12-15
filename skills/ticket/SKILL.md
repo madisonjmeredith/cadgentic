@@ -78,14 +78,17 @@ Err low. The client weighs every hour, and plenty will balk at 2 for a small fix
 
 Give a range in half-hour steps, low to high: 0.5-1, 1-1.5, 1-2, 2-3.
 
-Reply with exactly these three lines:
+Reply with exactly these four lines:
 
+READ: <each file you opened, comma-separated, or "none">
 ESTIMATE: <low>-<high>
 TAKES THE TIME: <one plain sentence for a client naming the parts that take the time, only when the high end is 2 or more; otherwise "none">
 BASIS: <one line: what the fix touches>
 ```
 
-If it doesn't reply in that form, file the ticket without an estimate and say so.
+When `READ` is `none` or empty, the range came from the finding alone. Launch the estimator once more with the same brief and this line at the end: `Your last reply read no files. Open the code at each location before you size it.`
+
+If a reply isn't in that form, or the second one still read no files, file the ticket without an estimate and say so.
 
 **The screenshot.** Take one only when the problem shows on a page anyone can open at a URL, without signing in, typing anything, or changing anything: a storefront page or a preview link. Skip it for an admin, a signed-in page, a state that takes setup (a cart with items in it), and anything that isn't visible on a page.
 
