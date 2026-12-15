@@ -65,6 +65,7 @@ When the brief gives HTTP Basic Auth credentials, sign the DevTools browser in b
 - Judge nothing on that first load. A page opened from a URL with credentials in it can't make its own requests, so it isn't the page a reviewer sees. Load each checklist URL fresh.
 - Use the root, not a path the server leaves open like `robots.txt`. A page that doesn't ask for the credentials doesn't store them.
 - A page that fails with `ERR_INVALID_AUTH_CREDENTIALS` means the sign-in didn't take. Do it again. If it still fails, treat the environment as locked, and say in your `Blocked:` line that the brief's credentials didn't work.
+- A page opened in an `isolatedContext` starts signed out of this too. Sign that context in the same way before loading anything else in it, with `new_page` and the same `isolatedContext`.
 - Put only plain URLs in your result, never one with the credentials in it.
 
 When the brief gives a login for the site itself, sign in with it next, on the login page the brief names. Load that page, `fill` the username and password fields, and submit the form. Then load a checklist URL and read `location.pathname` to confirm it no longer redirects to the login page.
@@ -77,7 +78,7 @@ When the brief gives a login for the site itself, sign in with it next, on the l
 Unless the brief says the review environment is locked, open the first URL with `new_page` and read `location.pathname`, the title, and the build marker the brief names, if any.
 
 - **It reached the review environment:** do the whole checklist there, both widths. Don't open Claude in Chrome at all.
-- **It landed on a storefront password page, a login the brief gave nothing for, or a bot challenge, or the brief says the environment is locked:** don't try to get past it. Desktop items go to Claude in Chrome on the review environment. Mobile items go to the DevTools MCP against the local dev server, if the brief gives its URL. With no local server, report the mobile items as `not checked`. Never judge mobile from a desktop-width page.
+- **It landed on a storefront password page, a login the brief gave nothing for, or a bot challenge, it failed with `ERR_INVALID_AUTH_CREDENTIALS` (HTTP auth the brief gave no credentials for), or the brief says the environment is locked:** don't try to get past it. Desktop items go to Claude in Chrome on the review environment. Mobile items go to the DevTools MCP against the local dev server, if the brief gives its URL. With no local server, report the mobile items as `not checked`. Never judge mobile from a desktop-width page.
 
 An item checked on the local dev server says so in its line. That server runs a development build, so report its build marker as what was checked, not as a mismatch.
 
@@ -104,7 +105,7 @@ Only when the DevTools MCP couldn't reach the review environment. It's the user'
 - **Every `computer` screenshot, scroll, and zoom returns an image.** Scroll and wait inside `javascript_tool`, never with `computer`.
 - **The tab is usually hidden** (`document.visibilityState === 'hidden'`), so `requestAnimationFrame` stalls. A page whose scripts start inside it never finishes booting, and clicks do nothing. Take one screenshot at `scale: 0.5` after each page load, which activates the tab, wait a moment, then measure. That's the only screenshot a page needs, unless an item can't be judged without seeing it.
 - Put a page's navigation, screenshot, wait, script, and console read in one `browser_batch`.
-- **An HTTP auth prompt looks like a page that failed to load,** the same as a DNS or certificate error: `navigate` says the navigation ended without loading a page, the screenshot fails with `showing error page`, and `javascript_tool` won't run. Name HTTP auth as a likely cause in the `Blocked:` line, first when the brief mentions HTTP auth or gives credentials. The user clears it by loading the URL in Chrome and signing in, and Chrome keeps that sign-in until it quits.
+- **An HTTP auth prompt looks like a page that failed to load,** the same as a DNS or certificate error: `navigate` says the navigation ended without loading a page, the screenshot fails with `showing error page`, and `javascript_tool` won't run. Name HTTP auth in the `Blocked:` line: as the cause when the DevTools MCP got `ERR_INVALID_AUTH_CREDENTIALS`, and otherwise as a likely cause, first when the brief mentions HTTP auth or gives credentials. The user clears it by loading the URL in Chrome and signing in, and Chrome keeps that sign-in until it quits.
 - `javascript_tool` redacts strings that look like tokens and any value that is three dot-separated parts. A blocked value is the redaction, not a missing element. Read attributes one at a time instead of dumping `outerHTML`.
 - Read the console with `read_console_messages` after each load and each interaction.
 
