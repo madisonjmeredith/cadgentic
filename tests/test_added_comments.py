@@ -102,6 +102,11 @@ class AddedCommentsTest(unittest.TestCase):
                            'def f(x):\n    return x * 2\n')
         self.assertEqual(self.run_script(), [])
 
+    def test_a_run_of_hashes(self):
+        self.write("a.py", "def f(x):\n    ## Section header\n    return x\n")
+        self.write("c.c", "#include <stdio.h>\n")
+        self.assertEqual(self.run_script(), ["a.py:2: ## Section header"])
+
 
 if __name__ == "__main__":
     unittest.main()
