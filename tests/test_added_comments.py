@@ -68,6 +68,11 @@ class AddedCommentsTest(unittest.TestCase):
             "tabs.liquid:4: init(); // after load",
         ])
 
+    def test_html_comment_after_code(self):
+        self.write("card.js", 'const html = "<!-- card -->";\n')
+        self.write("card.liquid", '<div class="card"><!-- filled by card.js --></div>\n')
+        self.assertEqual(self.run_script(), ['card.liquid:1: <div class="card"><!-- filled by card.js --></div>'])
+
 
 if __name__ == "__main__":
     unittest.main()

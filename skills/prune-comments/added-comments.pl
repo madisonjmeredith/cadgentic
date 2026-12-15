@@ -70,7 +70,8 @@ sub is_comment {
     return 1 if $slash_ok && $l =~ m{^\s*//};
     return 1 if $hash_ok && $l =~ /^\s*#(\s|$)/;
     return 1 if $trailer && $l =~ /$trailer\s/ && ($l =~ s/$strings//gr) =~ /\s$trailer\s/;
-    return 1 if $l =~ m{^\s*(--\s|\{%-?\s*#|\*(\s|/|$))|<!--};
+    return 1 if $l =~ m{^\s*(--\s|\{%-?\s*#|\*(\s|/|$))};
+    return 1 if $l =~ /<!--/ && ($l =~ s/$strings//gr) =~ /<!--/;
     return 0;
 }
 
