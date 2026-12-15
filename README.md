@@ -8,7 +8,7 @@ Cadgentic is a Claude Code plugin of workflow skills for a team that works out o
 
 Every machine needs:
 
-- Claude Code
+- Claude Code 2.1.334 or later
 - git
 - Python 3, for the hook
 - Perl, for the comment and docs scripts
