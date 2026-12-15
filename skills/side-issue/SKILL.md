@@ -13,7 +13,7 @@ Mid-task, every "this could be better" feels worth tracking, and the session tha
 - **Close enough to share the branch** (same files or feature, a small fix): fix it there in its own commit. Don't use this skill.
 - **A security vulnerability:** tell the user directly. Never hand it off or file it.
 - **Belongs in someone else's repo** (an upstream library, a vendor package): name the repo to the user and ask before handing it off. Their yes makes it the confirmed target, and it goes to GitHub like any other.
-- **A work project set up for Jira:** the work email domain setting ("${user_config.work_email_domain}") is set, `git config user.email` ends with `@` and that domain, and the Jira assignee setting ("${user_config.jira_assignee}") is set. The target is a Jira ticket, wherever `origin` is hosted. The agent runs in the background and can't ask, so find the related ticket's key now, the way step 1 of the `cadgentic:ticket` skill does, asking the user if it says to.
+- **A work project set up for Jira:** the work email domain setting ("${user_config.work_email_domain}") is set, `git config user.email` ends with `@` and that domain, and the Jira assignee setting ("${user_config.jira_assignee}") is set. The target is a Jira ticket, wherever `origin` is hosted. The agent runs in the background and can't ask, so find the related ticket's key now, the way step 1 of the `cadgentic:ticket` skill does, asking the user if it says to. When no ticket relates, the target is the project that step settles on, and the finding still goes to the agent.
 - **Origin isn't on GitHub** (`git remote get-url origin` doesn't contain `github.com`) and it isn't a Jira ticket: tell the user about it in a line or two now, rather than saving it for the end of the session, and stop.
 - **Plainly fails the bar in step 3** (style, naming, formatting): drop it rather than spend an agent on it.
 
@@ -25,7 +25,7 @@ Get the git facts these need in one Bash call: `git config user.email`, `git rem
 
 The brief carries facts, not a case for filing. Collect:
 
-- The repo root as an absolute path, and the target: `owner/name` for GitHub, or the related ticket's key for Jira. The agent runs every command from that root, so the right account and repo are picked up.
+- The repo root as an absolute path, and the target: `owner/name` for GitHub, or for Jira the related ticket's key, or the project key when no ticket relates. The agent runs every command from that root, so the right account and repo are picked up.
 - Bug or enhancement.
 - Each location involved, as `path:line`.
 - What you saw: commands run and their output, steps actually taken, and expected versus actual for a bug. Say which parts you ran and which you only read in the code.
@@ -38,7 +38,7 @@ Leave out why it matters, how bad it is, and why it should be filed. Mention the
 Launch one `general-purpose` agent with the Agent tool and `run_in_background: true`. Never a fork: it must not inherit this conversation. Fill in the prompt below and add nothing else. Tell the user in one line what you handed off, then go back to the current work.
 
 ```
-You are deciding whether a finding in the git repo at <repo root> deserves <the target: a GitHub issue on owner/name, or a Jira ticket related to the ticket key>, and filing it if it does. A session working on something else noticed it. You have no context beyond this brief, and that's deliberate: judge the finding the way the repo's maintainer would, from the code.
+You are deciding whether a finding in the git repo at <repo root> deserves <the target: a GitHub issue on owner/name, a Jira ticket related to the ticket key, or a Jira ticket in the project key with no related ticket>, and filing it if it does. A session working on something else noticed it. You have no context beyond this brief, and that's deliberate: judge the finding the way the repo's maintainer would, from the code.
 
 Kind: <bug | enhancement>
 Where:
@@ -56,7 +56,7 @@ Then apply the bar. File only if it holds:
 
 When unsure, don't file. Most findings, and nearly all enhancements, shouldn't become issues, so NOT FILED is the expected answer, not a failed pass. If the finding turns out to be a security vulnerability, don't file it.
 
-If it clears the bar, invoke the <`cadgentic:issue` | `cadgentic:ticket`> skill with the Skill tool and follow it, running every command from <repo root>. The target <owner/name | related ticket key> is confirmed, so don't stop to ask about it. Its only sources are this brief and what you verified yourself: include only steps that were actually run, and say which parts come from reading the code.
+If it clears the bar, invoke the <`cadgentic:issue` | `cadgentic:ticket`> skill with the Skill tool and follow it, running every command from <repo root>. The target <owner/name | related ticket key | project key> is confirmed, so don't stop to ask about it. Its only sources are this brief and what you verified yourself: include only steps that were actually run, and say which parts come from reading the code.
 
 Then reply with exactly one line:
 
