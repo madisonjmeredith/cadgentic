@@ -1,6 +1,6 @@
 ---
 name: prune-comments
-description: Have a fresh-eyes subagent cut the code comments a change adds down to the ones that earn their place, one line each, and hand the removed reasoning back for the commit message. The commit skill runs it on every commit. Run it by hand (/cadgentic:prune-comments [base-ref]) on work that won't go through /cadgentic:commit.
+description: Have a fresh-eyes subagent cut the code comments a change adds down to the ones that earn their place, one line each, and hand the removed reasoning back for the commit message. The commit skill runs it on every commit that adds comments. Run it by hand (/cadgentic:prune-comments [base-ref]) on work that won't go through /cadgentic:commit.
 ---
 
 # Prune comments

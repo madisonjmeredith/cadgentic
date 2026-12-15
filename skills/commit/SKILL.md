@@ -1,6 +1,6 @@
 ---
 name: commit
-description: Make every git commit through this skill. Runs a simplify pass when the diff warrants one and a comment-pruning pass on every commit, writes the message in Cadgentic's house style (or the user's own voice skill), and adds the co-author trailer. On work projects it adds the ticket prefix and hands off to pull-request. /cadgentic:commit mine for the user's own solo work.
+description: Make every git commit through this skill. Runs a simplify pass when the diff warrants one and a comment-pruning pass when it adds comments, writes the message in Cadgentic's house style (or the user's own voice skill), and adds the co-author trailer. On work projects it adds the ticket prefix and hands off to pull-request. /cadgentic:commit mine for the user's own solo work.
 ---
 
 # Commit
@@ -19,7 +19,13 @@ Run it only on the working-tree changes, never the whole repo. Afterward, re-sca
 
 ## Before you commit: comment pass
 
-After the simplify pass (or the decision to skip it), invoke the `cadgentic:prune-comments` skill on the working-tree changes. This isn't a judgment call: run it on every commit. It stops on its own when the diff adds no comments. Its subagent edits the files directly, so whatever it removes or shortens lands in this commit. Don't re-add anything it cut.
+After the simplify pass (or the decision to skip it), check whether the working-tree changes add any comments. From inside the repo, run prune-comments' finder, which compares the working tree with HEAD, plus untracked files:
+
+```bash
+${CLAUDE_SKILL_DIR}/../prune-comments/added-comments.pl
+```
+
+This isn't a judgment call: run it on every commit. If it prints nothing, there's nothing to prune, so go on to the message. Otherwise invoke the `cadgentic:prune-comments` skill on the working-tree changes. Its subagent edits the files directly, so whatever it removes or shortens lands in this commit. Don't re-add anything it cut.
 
 Keep the `FOR THE COMMIT MESSAGE` notes it returns and pass them to the message writer. That's how reasoning that doesn't belong in the code still gets recorded.
 
