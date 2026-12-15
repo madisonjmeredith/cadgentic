@@ -26,7 +26,7 @@ If it finds none, skip the comments. If it writes more than three batches, ask t
 
 ## 4. Write the session notes
 
-List what this session knows about the project that the code doesn't show: a constraint from outside the code (an API quirk, a platform limit, a client's rule), or the reason something looks wrong but isn't. Usually the notes are "none."
+List what this session knows about the project that the code doesn't show: a constraint from outside the code (an API quirk, a platform limit, a client's rule), or the reason something looks wrong but isn't. Include only what the session confirmed, and end each note with how, as SKILL.md's step 3 says. Usually the notes are "none."
 
 ## 5. Hand it to fresh subagents
 
@@ -62,7 +62,7 @@ Then:
 7. In a README or any other doc written for people (everything but CLAUDE.md, AGENTS.md, and files under .claude/), fix facts and cut text against these rules yourself. Where it needs new or reworded prose, don't write it: report it as FLAGGED.
 8. Leave alone what records a moment rather than the current state (a plan, roadmap, audit, changelog, or decision record) and what a tool generates (the <laravel-boost-guidelines> block, whether it sits in a CLAUDE.md or in a `.claude/rules/` file, for example).
 9. Leave alone docs that came with third-party code: a README, CLAUDE.md, or AGENTS.md that belongs to a module, plugin, library, or theme someone else publishes, or a stock README from a platform's project template. The team keeps those as copies to compare with the vendor's, and an edit there is noise in that comparison. Signs: a `composer.json` or `package.json` in its directory naming another vendor's package, a vendor's namespace in the path (`app/code/<Vendor>/`, `wp-content/plugins/<plugin>/`), a copyright or author naming someone else, or a project doc saying so. When you can't tell, leave it.
-10. Don't add anything the repo, the commit messages, or the notes don't establish.
+10. Don't add anything the repo or the commit messages don't establish, apart from a session note that holds up. Each note ends with how the session confirmed it. Check what it claims that the repo can show (a command or script exists and takes the arguments the note gives, a path exists, a setting has that name) by reading the repo, not by running anything. Leave a note out when a check fails, when it doesn't say how it was confirmed, or when the repo or the commit messages contradict it.
 
 Edit the docs yourself with the Edit tool. Change only files on the list (the local setup notes file counts, even before it exists), and nothing but docs. Use American English.
 
