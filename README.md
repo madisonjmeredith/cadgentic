@@ -78,18 +78,16 @@ claude plugin configure cadgentic@cadgentic --values-stdin < cadgentic-settings.
 ```json
 {
   "work_email_domain": "example.test",
-  "ticket_pattern": "[A-Z][A-Z0-9]+-[0-9]+",
   "protected_branches": "main,master,staging",
-  "bitbucket_mcp_server": "atlassian",
   "jira_site": "example.atlassian.net",
   "jira_assignee": "pm@example.test",
   "jira_approvers": "pm@example.test"
 }
 ```
 
-Settings the file leaves out keep their values. `bitbucket_mcp_server` names the server from step 2. Jira uses that server too while its own setting is empty. Keep the file with your team's internal notes and out of this repo, which is public.
+Settings the file leaves out keep their values. The MCP server settings already point at the `atlassian` server from step 2. Keep the file with your team's internal notes and out of this repo, which is public.
 
-The voice skill, Jira voice skill, worklog voice skill, and handoff skill settings each name a skill you've installed yourself. Leave them empty unless you have one. Cadgentic then writes in its own house style and nothing gets handed off. The deploy skill setting already names Cadgentic's own deploy skill. Change it only if you have a deploy skill of your own.
+The voice skill, Jira voice skill, worklog voice skill, and handoff skill settings each name a skill you've installed yourself. Leave them empty unless you have one. Cadgentic then writes in its own house style and nothing gets handed off.
 
 ## Using it
 
@@ -136,7 +134,7 @@ These you run, or ask Claude for:
 - `/cadgentic:go-live` deploys a Jira ticket's branch to production once a reviewer approves it. It runs only when you type it. See [Going live](#going-live).
 - `/cadgentic:log-time` posts Jira worklogs from a line of shorthand each, with the descriptions in your words or written from your ticket comments or commits. It posts without asking and runs only when you type it. See [Logging time](#logging-time).
 - `/cadgentic:issue` files a GitHub issue after checking for duplicates, following the repo's template.
-- `/cadgentic:ticket` files a Jira ticket for a bug or enhancement found outside the current work on a work project. It's written for a project manager and a client to sign off on, with plain language above a horizontal rule and developer notes below it. A Sonnet agent sizes it in Claude hours (the time you'd log with Claude Code doing the build) and errs low. A screenshot goes in when the problem shows on a public page. The ticket is assigned to the Jira assignee and tags them, unless only developers would ever notice the problem. Then it's assigned to you, untagged. It carries the Jira label and links back to the ticket in the branch name. If an open ticket already covers the finding, it comments there instead, and it doesn't refile a finding that was declined.
+- `/cadgentic:ticket` files a Jira ticket for a bug or enhancement found outside the current work on a work project. It's written for a project manager and a client to sign off on, with plain language above a horizontal rule and developer notes below it. A Sonnet agent sizes it in Claude hours (the time you'd log with Claude Code doing the build) and errs low. A screenshot goes in when the problem shows on a public page. The ticket is assigned to the Jira assignee and tags them, unless only developers would ever notice the problem. Then it's assigned to you, untagged. It carries the `found-by-claude` label and links back to the ticket in the branch name. If an open ticket already covers the finding, it comments there instead, and it doesn't refile a finding that was declined.
 - `/cadgentic:qa` checks a change on the site it was deployed to for review. It takes a Jira key, a GitHub issue, or a pull request. With nothing, it uses the current branch. The URL to check comes from the arguments or the project's notes. Without either, it looks in the repo: a Shopify pull request's preview theme, a deploy workflow, or a GitHub deployment on the pull request's newest commit. If none of those has one, it asks. Nothing gets checked until the deploy has landed. A fresh Sonnet agent then checks each acceptance criterion and each changed page at desktop and mobile widths without seeing the code. Its verdict (Ready, Ready with gaps, or Not ready) goes on the pull request as a comment unless you add `no comment`. A problem that's also there without the change goes to `side-issue` instead of failing the check.
 - `/cadgentic:theme-sync main` pulls the theme a Shopify deploy branch deploys to and commits what came down. Add `--merge <branch>` to merge a branch on top. It never pushes. See [Syncing a Shopify theme](#syncing-a-shopify-theme).
 - `/cadgentic:update-docs` checks a repo's CLAUDE.md, README, and other docs against the current change. `/cadgentic:update-docs audit` checks every claim in them against the code instead.
@@ -156,17 +154,14 @@ These Claude reaches for on its own:
 | Voice skill (`voice_skill`) | empty | A skill that writes commit messages, pull requests, and issues in your own voice. Empty uses Cadgentic's house style. |
 | Voice label (`voice_label`) | empty | Ends the Claude Code line on pull requests, issues, and Jira tickets your voice skills wrote, as in "in Sam's voice." |
 | Work email domain (`work_email_domain`) | empty | Makes a repo a work project when its git `user.email` is at this domain. Empty treats every repo as personal. |
-| Ticket pattern (`ticket_pattern`) | empty | A regular expression for ticket keys in work branch names, such as `[A-Z][A-Z0-9]+-[0-9]+`. A match prefixes commit subjects and pull request titles as `[KEY]`. |
 | Pull request reviewer (`pr_reviewer`) | empty | The GitHub user or team to request on a work pull request into a protected branch. |
 | Protected branches (`protected_branches`) | `main,master` | Branches work projects never commit, merge, or push other branches to directly. |
-| Bitbucket MCP server (`bitbucket_mcp_server`) | `bitbucket` | The MCP server that has the Bitbucket tools, like the `atlassian` server from step 2 of [Setup](#setup). |
+| Bitbucket MCP server (`bitbucket_mcp_server`) | `atlassian` | The MCP server that has the Bitbucket tools, which step 2 of [Setup](#setup) names `atlassian`. |
 | Jira MCP server (`jira_mcp_server`) | empty | The MCP server for Jira, connected to Atlassian's v2 endpoint. Empty uses the Bitbucket MCP server. |
 | Jira site (`jira_site`) | empty | Your Jira site, such as `example.atlassian.net`. Empty uses the only site your account can reach. |
 | Jira assignee (`jira_assignee`) | empty | The account ID or email of whoever reviews tickets for findings on work projects, such as a project manager. Each ticket is assigned to them and tags them, apart from findings that only affect developers, which go to you. Empty sends work-project findings to GitHub like any other. |
-| Jira label (`jira_label`) | `found-by-claude` | The label on every ticket filed for a finding. |
 | Jira voice skill (`jira_voice_skill`) | empty | A skill that writes a Jira ticket's title and description in your own voice. Empty uses Cadgentic's house style. |
 | Worklog voice skill (`worklog_voice_skill`) | empty | A skill that writes the descriptions on the worklogs `log-time` posts, in your own voice. Empty uses Cadgentic's house style. |
-| Deploy skill (`deploy_skill`) | `cadgentic:deploy-for-review` | The skill that deploys `resolve`'s pull request for review. Empty follows the project's own steps, if it has them. See [Deploying for review](#deploying-for-review). |
 | Handoff skill (`handoff_skill`) | empty | A skill that drafts `resolve`'s reply on the issue or ticket once QA passes, or its answer to one that asks a question. Empty means no handoff. |
 | Jira approvers (`jira_approvers`) | empty | Comma-separated account IDs or emails of the people whose approval sends a ticket live. go-live won't run while it's empty. |
 | In-progress status (`jira_in_progress_status`) | `In Progress` | The status `resolve` moves a Jira ticket to when it starts planning. Empty leaves the status alone. |
@@ -180,18 +175,18 @@ These Claude reaches for on its own:
 
 ## Deploying for review
 
-After the pull request, `resolve` can deploy the work where a reviewer can see it, check it there with the qa skill, and hand it off. Every project deploys for review its own way. So the deploy and the handoff are skills named in the settings, and Cadgentic keeps the order they run in. The deploy skill setting starts on Cadgentic's own, which covers the projects in [What Cadgentic's deploy covers](#what-cadgentics-deploy-covers).
+After the pull request, `resolve` can deploy the work where a reviewer can see it, check it there with the qa skill, and hand it off. Every project deploys for review its own way. Cadgentic's own deploy covers the projects in [What Cadgentic's deploy covers](#what-cadgentics-deploy-covers), a project can bring its own steps, and the handoff is a skill named in the settings. Cadgentic keeps the order they run in.
 
 The deploy comes from the first of these the project has:
 
-1. The deploy skill setting, which is Cadgentic's own `deploy-for-review` unless you change it. `resolve` gives that skill the issue or ticket, the branch, the base branch, and the pull request's URL. The skill deploys the work and reports back:
+1. Cadgentic's own `deploy-for-review` skill. `resolve` gives it the issue or ticket, the branch, the base branch, and the pull request's URL. The skill deploys the work and reports back:
    - the URL to check and the environment's name
    - how it knows the deploy landed, like the run it watched
    - a build marker on the page, like a theme ID, if there is one
    - where the same pages are without the change
    - anything going live still needs that the deploy couldn't do
 
-   A skill with no deploy for the repo can say so and `resolve` moves on to the next option. Cadgentic's own says so whenever the project has a "Deploying for review" section, so those steps win over it.
+   When it has no deploy for the repo it says so, and `resolve` moves on to the next option. It says so whenever the project has a "Deploying for review" section, so those steps win over it.
 2. A "Deploying for review" section in the project's CLAUDE.md, in the repo or the folder above it. `resolve` runs its steps in order. When a step deploys over SSH, it runs that command and nothing else on the server.
 3. Neither. `resolve` stops at the pull request.
 
@@ -294,7 +289,7 @@ The qa skill can sign in to a review site behind HTTP Basic Auth or a login of i
 Cadgentic creates Jira tickets as your own Atlassian account. Jira doesn't email you about your own actions, including a ticket that mentions you. A Jira automation rule can send the email instead because automation does the sending and not your account:
 
 1. Use the "Work item created" trigger.
-2. Add a JQL condition: `labels = found-by-claude`, with your own label if you changed it.
+2. Add a JQL condition: `labels = found-by-claude`.
 3. Add a "Send email" action to the reporter, with `{{issue.key}} {{issue.summary}}` as the subject and `{{issue.url}}` in the body.
 
 A rule that covers every project needs a Jira admin. A project admin can add one to a single project.

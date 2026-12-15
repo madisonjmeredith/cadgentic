@@ -17,16 +17,14 @@ A finding that only affects developers is the exception. It's assigned to the de
 - Jira MCP server: "${user_config.jira_mcp_server}" (empty means the Bitbucket MCP server setting, "${user_config.bitbucket_mcp_server}")
 - Jira site: "${user_config.jira_site}"
 - Assignee: "${user_config.jira_assignee}" (an account ID or email)
-- Label: "${user_config.jira_label}"
 - Writer: "${user_config.jira_voice_skill}"
-- Ticket pattern: "${user_config.ticket_pattern}"
 
 If the assignee setting is empty, say Jira filing isn't set up and stop.
 
 ## 1. Gather what's needed
 
 - **The finding:** bug or enhancement, each location as `path:line`, what was run and seen, what was only read in the code, and anything the user said. Take it from the request. A `cadgentic:side-issue` brief carries all of it.
-- **The related ticket:** the key passed in, or else the first match of the ticket pattern setting in the current branch name (`git branch --show-current`). The new ticket goes in that ticket's project and links back to it. If the pattern is empty or nothing matches, ask the user which ticket the work relates to. A caller running in the background can't ask, so it has to pass the key.
+- **The related ticket:** the key passed in, or else the first match of `[A-Z][A-Z0-9]+-[0-9]+` in the current branch name (`git branch --show-current`). The new ticket goes in that ticket's project and links back to it. If nothing matches, ask the user which ticket the work relates to. A caller running in the background can't ask, so it has to pass the key.
 - **Who it's for:** the developer when the cost of leaving it falls only on developers: build tooling, local setup, scripts, tests, code structure, logging only developers read. Nothing a customer, the client's staff, search engines, or assistive tech would ever notice, and no change to how the site behaves or performs. Anything else is for the assignee, and so is anything in between.
 - **A security vulnerability** never goes in a ticket. Tell the user and stop.
 
@@ -138,7 +136,7 @@ The assignee is tagged at the top, and a mention needs HTML, so the description 
 - `summary`: the title
 - `description`: the body from step 5, with `contentFormat: "html"`
 - `assignee`: the account ID of whoever gets it
-- `labels`: the label setting
+- `labels`: `["found-by-claude"]`
 
 If it's rejected with a `repairHint`, nothing was created: fix what it names and try again. If the outcome is unknown, like a timeout, search for the ticket before trying again, and never create a second copy. If it still fails, stop and report the error.
 

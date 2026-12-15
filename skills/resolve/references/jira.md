@@ -54,7 +54,7 @@ For each status move `SKILL.md` asks for:
 
 ## How it ships
 
-A branch off the base branch named `feature/<KEY>`, and a pull request, whether or not it's a work project. On a work project, the ticket pattern setting finds the key in the branch name, and the commit and pull-request skills prefix their subjects and titles with `[<KEY>]`.
+A branch off the base branch named `feature/<KEY>`, and a pull request, whether or not it's a work project. On a work project, the commit and pull-request skills find the key in the branch name and prefix their subjects and titles with `[<KEY>]`.
 
 ## Commits and the pull request
 

@@ -14,7 +14,6 @@ This is one change's acceptance check. It isn't a regression pass of the site, a
 
 - Jira MCP server: "${user_config.jira_mcp_server}" (empty means the Bitbucket MCP server setting)
 - Jira site: "${user_config.jira_site}"
-- Ticket pattern: "${user_config.ticket_pattern}"
 - Bitbucket MCP server: "${user_config.bitbucket_mcp_server}"
 
 ## 1. Find the spec and the pull request
@@ -25,7 +24,7 @@ The spec is what the change was asked to do: a Jira ticket, a GitHub issue, or, 
 - **A GitHub URL:** `/issues/<n>` is an issue and `/pull/<n>` a pull request. Drop any query string or fragment.
 - **A Bitbucket URL** with `/pull-requests/<n>`: a pull request.
 - **`#123` or `123`:** on Bitbucket, a pull request. On GitHub, an issue or a pull request, which share numbers: `gh api repos/{owner}/{repo}/issues/<n> --jq '.pull_request.url // "issue"'` prints `issue` for an issue.
-- **Nothing:** the current branch (`git branch --show-current`). When the ticket pattern setting is set and matches the branch name, the match is the ticket, as long as the Jira tools load in step 2. Otherwise the branch's open pull request. With neither, ask.
+- **Nothing:** the current branch (`git branch --show-current`). When the branch name has a ticket key (the first match of `[A-Z][A-Z0-9]+-[0-9]+`), the key is the ticket, as long as the Jira tools load in step 2. Otherwise the branch's open pull request. With neither, ask.
 
 Anything else in `$ARGUMENTS` is the user's own input: a URL to check, which overrides step 3, or `no comment` to skip the comment in step 7.
 

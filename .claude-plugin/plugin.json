@@ -1,6 +1,6 @@
 {
   "name": "cadgentic",
-  "version": "0.16.0",
+  "version": "0.17.0",
   "description": "Workflow skills for Claude Code: commits, pull requests, issues, Jira tickets and docs passes written to one house style, deploys for review and QA of deployed work the way a reviewer checks it, approved Jira tickets deployed live, Jira worklogs posted from shorthand, Shopify theme syncs before a merge, a hook that keeps them in use, and SVG and image optimization.",
   "author": {
     "name": "Madison Meredith",
@@ -46,12 +46,6 @@
       "description": "A repo is a work project when its git user.email ends with @ and this domain. Work projects get ticket prefixes, pushes after each commit, reviewers and protected branches. Leave empty to treat every repo as personal.",
       "default": ""
     },
-    "ticket_pattern": {
-      "type": "string",
-      "title": "Ticket pattern",
-      "description": "A regular expression for ticket keys in branch names on work projects, such as [A-Z][A-Z0-9]+-[0-9]+. A match prefixes commit subjects and pull request titles as [KEY]. Leave empty for no prefix.",
-      "default": ""
-    },
     "pr_reviewer": {
       "type": "string",
       "title": "Pull request reviewer",
@@ -68,7 +62,7 @@
       "type": "string",
       "title": "Bitbucket MCP server",
       "description": "The name of the Atlassian MCP server that has the Bitbucket tools, for pull requests on Bitbucket.",
-      "default": "bitbucket"
+      "default": "atlassian"
     },
     "jira_mcp_server": {
       "type": "string",
@@ -88,12 +82,6 @@
       "description": "The Jira account ID or email of the person who reviews tickets for findings on work projects, such as a project manager. Each ticket is assigned to them and tags them, apart from findings that only affect developers, which are assigned to you. Leave empty to send work-project findings to GitHub like any other.",
       "default": ""
     },
-    "jira_label": {
-      "type": "string",
-      "title": "Jira label",
-      "description": "The label on every ticket filed for a finding, so they can be found and filtered.",
-      "default": "found-by-claude"
-    },
     "jira_voice_skill": {
       "type": "string",
       "title": "Jira voice skill",
@@ -105,12 +93,6 @@
       "title": "Worklog voice skill",
       "description": "A skill that writes the descriptions on the Jira worklogs the log-time skill posts, in your own voice. Leave empty to use Cadgentic's house style.",
       "default": ""
-    },
-    "deploy_skill": {
-      "type": "string",
-      "title": "Deploy skill",
-      "description": "A skill the resolve skill calls to deploy a pull request for review. It gets the issue or ticket, the branch, the base branch, and the pull request, and reports where to check and how it knows the deploy landed. Cadgentic's own covers Shopify themes, a staging branch a GitHub workflow deploys, and Magento Cloud staging, and steps aside for a \"Deploying for review\" section in the project's CLAUDE.md. Leave empty to follow only that section, or to stop at the pull request without one.",
-      "default": "cadgentic:deploy-for-review"
     },
     "handoff_skill": {
       "type": "string",

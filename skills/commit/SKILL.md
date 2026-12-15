@@ -108,9 +108,7 @@ When it's set, a repo is a work project if `git config user.email` ends with `@`
 
 ### Ticket prefix
 
-Ticket pattern setting: "${user_config.ticket_pattern}" (empty means no prefix).
-
-When it's set, look for the first match of that regular expression in the branch name. With a match, the subject becomes `[KEY] Short description`. Without one, the subject has no prefix. If the branch has no ticket and you're unsure whether it should, ask before guessing.
+Look for the first match of `[A-Z][A-Z0-9]+-[0-9]+` in the branch name. With a match, the subject becomes `[KEY] Short description`. Without one, the subject has no prefix. If the branch has no ticket and you're unsure whether it should, ask before guessing.
 
 ### Protected branches
 

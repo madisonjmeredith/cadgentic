@@ -152,9 +152,7 @@ When it's set, a repo is a work project if `git config user.email` ends with `@`
 
 ### Ticket prefix
 
-Ticket pattern setting: "${user_config.ticket_pattern}" (empty means no prefix).
-
-When it's set, look for the first match in the branch name. With a match, the title becomes `[KEY] Short description`, on GitHub and Bitbucket alike, the same as the commit subjects. A squash merge uses the PR title as the commit message, so this keeps the ticket on the base branch. Without a match, the title has no prefix. If the branch has no ticket and you're unsure whether it should, ask before guessing.
+Look for the first match of `[A-Z][A-Z0-9]+-[0-9]+` in the branch name. With a match, the title becomes `[KEY] Short description`, on GitHub and Bitbucket alike, the same as the commit subjects. A squash merge uses the PR title as the commit message, so this keeps the ticket on the base branch. Without a match, the title has no prefix. If the branch has no ticket and you're unsure whether it should, ask before guessing.
 
 ### Reviewer
 
