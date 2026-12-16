@@ -7,10 +7,10 @@ Where a Shopify theme's work is reviewed, how to tell it landed, and what to com
 - **A preview theme for the pull request.** Some setups push each pull request to an unpublished theme of its own, with a check on the pull request whose name says preview. The theme is named after the branch, and the project's notes or that check's log say exactly how. Look up its ID from the repo root:
 
   ```bash
-  shopify theme list --json 2>/dev/null | sed '/^\]/q' | jq -r '.[] | select(.name == "<theme name>") | .id'
+  shopify theme list --json 2>/dev/null | sed '/^[]}]/q' | jq -r '(.themes? // .)[] | select(.name == "<theme name>") | .id'
   ```
 
-  The `sed` drops anything the CLI prints after the JSON. Add `--store <store>`, or `-e <environment>` for one in `shopify.theme.toml`, when the CLI doesn't know which store. The URL is the storefront's public domain with `?preview_theme_id=<id>`.
+  Newer CLIs put the list under a `themes` key and older ones print a bare array, and the command reads either one. The `sed` drops anything the CLI prints after the JSON. Add `--store <store>`, or `-e <environment>` for one in `shopify.theme.toml`, when the CLI doesn't know which store. The URL is the storefront's public domain with `?preview_theme_id=<id>`.
 - **An unpublished theme the branch gets merged into**, such as a redesign: the project's notes name the theme. The URL takes the same form, with that theme's ID.
 - **The published theme**, when the work deploys to it (a store that hasn't launched yet, or the live store after a release): the public domain with no theme ID.
 
