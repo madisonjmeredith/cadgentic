@@ -3,8 +3,8 @@
 `optimize` shrinks SVGs with SVGO 4 and JPEG, PNG, WebP, and AVIF images with sharp. Claude runs it on its own whenever an SVG or image it's handling goes into a repo, a template, a CMS, or your hands. Run it yourself for a whole change:
 
 ```text
-/cadgentic:optimize
-/cadgentic:optimize main
+/optimize
+/optimize main
 ```
 
 With no base it covers the working tree. A base ref covers everything since the branch left it. It skips `node_modules/`, `vendor/`, `dist/`, Magento's `pub/static/`, and `generated/`.

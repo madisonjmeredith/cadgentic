@@ -3,9 +3,9 @@
 `qa` checks a change on the site it was deployed to for review, the way a reviewer would. [resolve](../resolve/README.md) runs it after each deploy for review, and [go-live](../go-live/README.md) runs it on the live site.
 
 ```text
-/cadgentic:qa ABC-123
-/cadgentic:qa #123
-/cadgentic:qa
+/qa ABC-123
+/qa #123
+/qa
 ```
 
 It takes a Jira key, a GitHub issue, or a pull request. With nothing, it uses the current branch. Add `no comment` to keep the verdict off the pull request, or `screenshots` to save some for a handoff.

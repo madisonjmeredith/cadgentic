@@ -5,8 +5,8 @@
 [commit](../commit/README.md) runs it on every commit that adds comments. Run it yourself on work that won't go through the commit skill:
 
 ```text
-/cadgentic:prune-comments
-/cadgentic:prune-comments main
+/prune-comments
+/prune-comments main
 ```
 
 With no base it checks the working tree. A base ref covers everything since the branch left it.

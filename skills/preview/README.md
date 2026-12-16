@@ -3,7 +3,7 @@
 `preview` deploys a branch where a reviewer can see it and reports where to check it. [resolve](../resolve/README.md) runs it after the pull request and after each QA fix round. It never deploys to production.
 
 ```text
-/cadgentic:preview ABC-123
+/preview ABC-123
 ```
 
 It reports back the URL to check, how it knows the deploy landed (like the run it watched), any build marker on the page (like a theme ID), and where the same pages are without the change. It finishes on the work's branch so a fix round commits there.

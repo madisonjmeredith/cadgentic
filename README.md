@@ -23,13 +23,15 @@ The team's settings are built in, so there's nothing to fill out. To change one 
 
 ## Using it
 
-Run a skill by name or ask Claude for what it does ("commit this," "open a PR"). Most work starts with a ticket:
+Run a skill by name or ask Claude for what it does ("commit this," "open a PR"). If another skill or command of yours already has the name, like a `/commit` of your own, the full name still works: `/cadgentic:commit`.
+
+Most work starts with a ticket:
 
 ```text
-/cadgentic:resolve ABC-123
+/resolve ABC-123
 ```
 
-`resolve` reads the ticket and its comments and plans the work in plan mode. Nothing changes until you approve the plan. Then it builds the work, commits it, and opens a pull request. On a project it knows how to deploy, it keeps going: it deploys the work for review, checks it there, and drafts the handoff to the reporter. Once the ticket is approved, `/cadgentic:go-live ABC-123` deploys it to production.
+`resolve` reads the ticket and its comments and plans the work in plan mode. Nothing changes until you approve the plan. Then it builds the work, commits it, and opens a pull request. On a project it knows how to deploy, it keeps going: it deploys the work for review, checks it there, and drafts the handoff to the reporter. Once the ticket is approved, `/go-live ABC-123` deploys it to production.
 
 A repo is a work project when its git `user.email` is your cadence-labs.com address. Work projects get a few extra rules:
 
@@ -41,20 +43,20 @@ A repo is a work project when its git `user.email` is your cadence-labs.com addr
 
 Each skill has its own page with the details. You run these, or ask Claude for them:
 
-- [`/cadgentic:resolve`](skills/resolve/README.md) works a Jira ticket or GitHub issue from a plan to a pull request, then on to review.
-- [`/cadgentic:go-live`](skills/go-live/README.md) deploys an approved Jira ticket to production. It runs only when you type it.
-- [`/cadgentic:commit`](skills/commit/README.md) makes a commit, with a cleanup pass first and the message in the house style.
-- [`/cadgentic:pull-request`](skills/pull-request/README.md) opens a pull request on GitHub or Bitbucket. It never merges.
-- [`/cadgentic:preview`](skills/preview/README.md) deploys a branch where a reviewer can see it.
-- [`/cadgentic:qa`](skills/qa/README.md) checks deployed work in a browser the way a reviewer would.
-- [`/cadgentic:handoff`](skills/handoff/README.md) drafts the Jira comment that hands finished work back to the reporter, or that answers a ticket's question.
-- [`/cadgentic:ticket`](skills/ticket/README.md) files a Jira ticket for a problem found outside the current work.
-- [`/cadgentic:issue`](skills/issue/README.md) files a GitHub issue.
-- [`/cadgentic:log-time`](skills/log-time/README.md) posts Jira worklogs from a line of shorthand each.
-- [`/cadgentic:theme-sync`](skills/theme-sync/README.md) pulls a Shopify theme's editor changes into git before a merge.
-- [`/cadgentic:update-docs`](skills/update-docs/README.md) checks a repo's docs against a change.
-- [`/cadgentic:prune-comments`](skills/prune-comments/README.md) cuts the code comments a change adds down to the ones worth keeping.
-- [`/cadgentic:optimize`](skills/optimize/README.md) optimizes SVGs and images. Claude also runs it on its own whenever it hands one off.
+- [`/resolve`](skills/resolve/README.md) works a Jira ticket or GitHub issue from a plan to a pull request, then on to review.
+- [`/go-live`](skills/go-live/README.md) deploys an approved Jira ticket to production. It runs only when you type it.
+- [`/commit`](skills/commit/README.md) makes a commit, with a cleanup pass first and the message in the house style.
+- [`/pull-request`](skills/pull-request/README.md) opens a pull request on GitHub or Bitbucket. It never merges.
+- [`/preview`](skills/preview/README.md) deploys a branch where a reviewer can see it.
+- [`/qa`](skills/qa/README.md) checks deployed work in a browser the way a reviewer would.
+- [`/handoff`](skills/handoff/README.md) drafts the Jira comment that hands finished work back to the reporter, or that answers a ticket's question.
+- [`/ticket`](skills/ticket/README.md) files a Jira ticket for a problem found outside the current work.
+- [`/issue`](skills/issue/README.md) files a GitHub issue.
+- [`/log-time`](skills/log-time/README.md) posts Jira worklogs from a line of shorthand each.
+- [`/theme-sync`](skills/theme-sync/README.md) pulls a Shopify theme's editor changes into git before a merge.
+- [`/update-docs`](skills/update-docs/README.md) checks a repo's docs against a change.
+- [`/prune-comments`](skills/prune-comments/README.md) cuts the code comments a change adds down to the ones worth keeping.
+- [`/optimize`](skills/optimize/README.md) optimizes SVGs and images. Claude also runs it on its own whenever it hands one off.
 
 Claude reaches for these on its own:
 

@@ -3,9 +3,9 @@
 `go-live` deploys an approved Jira ticket's branch to production. It merges the branch into `main` and pushes, which is the deploy, then checks the live site with [qa](../qa/README.md). Once that passes, it tags the approver in a one-line comment that the work is live, assigns the ticket back to them, and moves it to the deployed status.
 
 ```text
-/cadgentic:go-live ABC-123
-/cadgentic:go-live ABC-123 dry run
-/cadgentic:go-live
+/go-live ABC-123
+/go-live ABC-123 dry run
+/go-live
 ```
 
 Claude never runs it on its own, only when you type it. `dry run` reads everything and changes nothing. With no key it works through the approved tickets that are or were assigned to you, oldest first.

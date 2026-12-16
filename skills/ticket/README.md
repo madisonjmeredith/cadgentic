@@ -3,8 +3,8 @@
 `ticket` files a Jira ticket for a bug or enhancement found outside the current work on a work project. [side-issue](../side-issue/README.md) runs it when Claude finds one, and you can run it yourself:
 
 ```text
-/cadgentic:ticket the cart drawer doesn't close on mobile
-/cadgentic:ticket the cart drawer doesn't close on mobile ABC-123
+/ticket the cart drawer doesn't close on mobile
+/ticket the cart drawer doesn't close on mobile ABC-123
 ```
 
 The ticket is written for a project manager and a client to sign off on, with plain language above a horizontal rule and developer notes below it. A Sonnet agent sizes it in Claude hours (the time you'd log with Claude Code doing the build) and errs low. A screenshot goes in when the problem shows on a public page.

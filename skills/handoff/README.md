@@ -3,8 +3,8 @@
 `handoff` drafts a Jira comment in the house style. A handoff gives a ticket's finished work back to the reporter for review. A reply answers a ticket that asks a question. [resolve](../resolve/README.md) runs it unless you set a handoff skill of your own.
 
 ```text
-/cadgentic:handoff ABC-123 handoff
-/cadgentic:handoff ABC-123 reply
+/handoff ABC-123 handoff
+/handoff ABC-123 reply
 ```
 
 ## Handoffs

@@ -3,8 +3,8 @@
 `resolve` takes a Jira ticket or a GitHub issue from a plan to an open pull request, and on projects set up for it, through review to a handoff.
 
 ```text
-/cadgentic:resolve ABC-123
-/cadgentic:resolve 123
+/resolve ABC-123
+/resolve 123
 ```
 
 A Jira key reads the ticket with its comments and attachments. A number, `#123`, `owner/repo#123`, or a URL reads a GitHub issue.

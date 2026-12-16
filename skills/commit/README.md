@@ -3,8 +3,8 @@
 `commit` makes one commit. Ask Claude to commit, or run it yourself:
 
 ```text
-/cadgentic:commit
-/cadgentic:commit mine
+/commit
+/commit mine
 ```
 
 Every commit gets its own run of the skill. It runs a simplify pass when the diff warrants one and a comment pass with [prune-comments](../prune-comments/README.md) when the diff adds comments. Then it writes the message in the house style and adds the Claude co-author trailer. Add `mine` for work that's yours alone, which leaves the trailer off.

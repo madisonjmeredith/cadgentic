@@ -3,9 +3,9 @@
 A push to a Shopify theme repo's deploy branch writes the repo over the theme. Anything changed in the theme editor since the last deploy is lost unless it was pulled into git first. `theme-sync` does the pulling.
 
 ```text
-/cadgentic:theme-sync main
-/cadgentic:theme-sync main --merge feature/ABC-123
-/cadgentic:theme-sync main --dry-run
+/theme-sync main
+/theme-sync main --merge feature/ABC-123
+/theme-sync main --dry-run
 ```
 
 It checks out the branch, brings it up to date with origin, runs `shopify theme pull` against the theme that branch deploys to, and commits what came down as `Add latest changes from the <label> theme`. With `--merge <branch>` it then merges that branch on top as a merge commit. `--dry-run` runs the checks and changes nothing.

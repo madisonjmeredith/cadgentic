@@ -3,7 +3,7 @@
 `log-time` posts Jira worklogs from one line of shorthand each. Put several lines after it to log a batch:
 
 ```text
-/cadgentic:log-time
+/log-time
 ABC-1 today 0.25 daily sync
 ABC-123 today 1.5 fixed the cart bug
 ABC-123 yesterday 3h from repo example-shop branch feature lookback 0 1

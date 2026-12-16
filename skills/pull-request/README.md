@@ -3,7 +3,7 @@
 `pull-request` opens a pull request on GitHub or Bitbucket, with an imperative title, a summary of why the change exists, and a test plan. On any other host it stops without pushing. It never merges.
 
 ```text
-/cadgentic:pull-request
+/pull-request
 ```
 
 Before every push it runs [update-docs](../update-docs/README.md) over the commits going out. When the branch already has an open pull request, it pushes the new commits to that one instead of opening a second.
