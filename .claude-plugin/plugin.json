@@ -1,6 +1,6 @@
 {
   "name": "cadgentic",
-  "version": "0.20.0",
+  "version": "0.21.0",
   "description": "Workflow skills for Claude Code: commits, pull requests, issues, Jira tickets and docs passes written to one house style, deploys for review and QA of deployed work the way a reviewer checks it, approved Jira tickets deployed live, Jira worklogs posted from shorthand, Shopify theme syncs before a merge, a hook that keeps them in use, and SVG and image optimization.",
   "author": {
     "name": "Madison Meredith",
@@ -44,7 +44,7 @@
       "type": "string",
       "title": "Work email domain",
       "description": "A repo is a work project when its git user.email ends with @ and this domain. Work projects get ticket prefixes, pushes after each commit, reviewers and protected branches. Leave empty to treat every repo as personal.",
-      "default": ""
+      "default": "cadence-labs.com"
     },
     "pr_reviewer": {
       "type": "string",
@@ -56,7 +56,7 @@
       "type": "string",
       "title": "Protected branches",
       "description": "Comma-separated branches that work projects never commit, merge, or push other branches to directly.",
-      "default": "main,master"
+      "default": "master,main,staging,dev"
     },
     "bitbucket_mcp_server": {
       "type": "string",
@@ -74,13 +74,13 @@
       "type": "string",
       "title": "Jira site",
       "description": "Your Jira site, such as example.atlassian.net. Leave empty when your Atlassian account has only one site.",
-      "default": ""
+      "default": "cadencelabs.atlassian.net"
     },
     "jira_assignee": {
       "type": "string",
       "title": "Jira assignee",
       "description": "The Jira account ID or email of the person who reviews tickets for findings on work projects, such as a project manager. Each ticket is assigned to them and tags them, apart from findings that only affect developers, which are assigned to you. Leave empty to send work-project findings to GitHub like any other.",
-      "default": ""
+      "default": "557058:248d8be9-a634-4d57-9356-f7fd409ddb8f"
     },
     "jira_voice_skill": {
       "type": "string",
@@ -104,7 +104,7 @@
       "type": "string",
       "title": "Jira approvers",
       "description": "Comma-separated Jira account IDs or emails of the people whose approval sends a ticket live with go-live, such as a project manager. Leave empty and go-live won't run.",
-      "default": ""
+      "default": "557058:248d8be9-a634-4d57-9356-f7fd409ddb8f,6052309506cbba006afbc438"
     },
     "jira_in_progress_status": {
       "type": "string",
