@@ -66,6 +66,7 @@ The reader is the ticket's reporter, often a project manager, who checks the wor
 - **The first line** says where it's ready, naming the environment: "This is ready for review on staging:" A later round says what happened instead, like "This has been updated on staging:" or "This has been fixed on staging:"
 - **One line per change** the reviewer can check, in the ticket's own terms and written for the person checking the page. No file names, branches, functions, or commit hashes. Merge commits that add up to one change, and leave out refactors, fixups, and docs. When it's one change, make it the sentence and skip the list. When the ticket is a list of feedback, answer it in the reporter's order.
 - **The page to check** as a full URL, so a theme ID or other query string stays visible.
+- **A screenshot** goes under the change or the link it shows. When there are several, or one needs explaining, each gets a one-line lead-in ending in a colon on the line above it (`Theme settings:`).
 - **A note only when the reviewer would do something different for reading it:** what it takes to see the change (a customer tag, an item in the cart, a signed-in account), behavior they'd otherwise take for a bug, a change that reaches further or less far than the ticket asked, or where the client can now edit something themselves. An answer to a question in the feedback goes in a sentence or two after the link.
 - **Steps going live needs** go after everything else, under the `Deployment notes:` line, as a list.
 

@@ -1,7 +1,7 @@
 ---
 name: qa
 description: Check a change on the environment it was deployed to for review, the way a reviewer would. A fresh Sonnet agent walks a checklist built from the Jira ticket, GitHub issue, or pull request at desktop and mobile widths without seeing the code, and the verdict goes on the pull request. Run it after a deploy for review, by hand or from another skill. Takes ABC-123, #123, a ticket, issue, or pull request URL, or nothing for the current branch.
-argument-hint: [ABC-123, #123, or a URL] [URL to check] [no comment]
+argument-hint: [ABC-123, #123, or a URL] [URL to check] [no comment] [screenshots]
 ---
 
 # QA a change on its review environment
@@ -26,9 +26,9 @@ The spec is what the change was asked to do: a Jira ticket, a GitHub issue, or, 
 - **`#123` or `123`:** on Bitbucket, a pull request. On GitHub, an issue or a pull request, which share numbers: `gh api repos/{owner}/{repo}/issues/<n> --jq '.pull_request.url // "issue"'` prints `issue` for an issue.
 - **Nothing:** the current branch (`git branch --show-current`). When the branch name has a ticket key (the first match of `[A-Z][A-Z0-9]+-[0-9]+`), the key is the ticket, as long as the Jira tools load in step 2. Otherwise the branch's open pull request. With neither, ask.
 
-Anything else in `$ARGUMENTS` is the user's own input: a URL to check, which overrides step 3, or `no comment` to skip the comment in step 7.
+Anything else in `$ARGUMENTS` is the user's own input: a URL to check, which overrides step 3, `no comment` to skip the comment in step 7, or `screenshots` to save screenshots for a handoff (step 4).
 
-**From a calling skill.** A skill that just deployed the work already knows some of what step 3 looks up, and what it says wins over the project's notes: the URL, that the deploy landed (and the commit or run it watched), the environment's name, the build marker, where the same pages are without the change, and that it will fix failures and check again. Take its word for each and skip that lookup.
+**From a calling skill.** A skill that just deployed the work already knows some of what step 3 looks up, and what it says wins over the project's notes: the URL, that the deploy landed (and the commit or run it watched), the environment's name, the build marker, where the same pages are without the change, and that it will fix failures and check again. Take its word for each and skip that lookup. It may also say that a handoff follows, which asks for screenshots (step 4).
 
 The host is in `git remote get-url origin`. A repo on neither GitHub nor Bitbucket can still be checked from a Jira ticket, with no pull request.
 
@@ -173,6 +173,18 @@ Keep class names, file names, and how it was built out of the items. The checker
 
 Set aside anything the checker can't reach and list it as not checked, with the reason: a state that needs a customer login nobody has given, placing an order, a setting that only shows in an admin.
 
+**Screenshots for a handoff,** only when step 1 asked for them. They go in the handoff for the reviewer, so pick what a reviewer would want to see beside the link, at most three, the admin ones first:
+
+- **Something the change added that lives in an admin,** like a theme or section setting, a block, a metafield definition, or a config field the client will edit. The screenshot is the admin screen with it showing, on the build under review. The platform reference or the project's notes give the URL. With neither, it isn't saved: list it with what it would show and where to find it.
+- **A visual change a reviewer could miss at the link,** like something small, something below the fold, or something that shows at only one width. The screenshot is that part of the page, at that width.
+- Skip a change that's the first thing the link shows, and one with nothing to see on a page or in an admin.
+
+For each one, write a file name (`1-<short-name>.png`), the page or admin URL, the width (none for an admin screen), and what it shows, in the spec's terms: `Theme editor, Announcement bar section: the new "Countdown end date" setting.` Then make a folder for them where the DevTools MCP can write and git won't list it, since the server writes only inside the session's working directory:
+
+```bash
+dir=$(mktemp -d "<the session's working directory>/.qa-screenshots.XXXXXX") && printf '*\n' > "$dir/.gitignore" && echo "$dir"
+```
+
 ## 5. Run it in a fresh agent
 
 The session that built the change knows what it meant to build, and sees that. So the check goes to one `cadgentic:qa-checker` agent, which gets what a reviewer gets. Its definition runs it on Sonnet and holds the browser rules and the format of its result, so the brief carries only what's particular to this change:
@@ -180,11 +192,12 @@ The session that built the change knows what it meant to build, and sees that. S
 - The spec's title and description, and the comments that change the ask.
 - The checklist, grouped by page, and the URLs.
 - The build marker and the value it should have, if there is one.
-- Whether anything is about appearance. When the change has nothing to see, say "No item is about appearance," which tells it to skip screenshots.
+- Whether anything is about appearance. When the change has nothing to see, say "No item is about appearance," which tells it to take no screenshots to judge the items.
 - Whether the review environment is locked or may be behind HTTP auth, and the local dev server's URL if one is running.
 - HTTP Basic Auth credentials, marked unconfirmed when a proxy kept the probe from checking them, and a site login with its login page's URL, when step 3 found them.
 - Where the same pages are without the change, or that there's nothing to compare against.
 - The project's browser notes: point it at the section of the project's CLAUDE.md that covers checking in the browser, if there is one.
+- The screenshots to save from step 4, if any, and the folder they go in.
 
 Don't give it the diff, the plan, the commit messages, or what you expect it to find. Don't paste the browser rules into the brief, and don't tell it which browser to use: its definition decides that.
 
@@ -195,6 +208,8 @@ Only one agent drives the browser, and this session stays out of the browser whi
 If the agent reports that it can't reach any browser tools, run the checklist in this session by the rules in `${CLAUDE_SKILL_DIR}/../../agents/qa-checker.md`, and say so in the report.
 
 When the checker comes back with a `Blocked:` line, or marks items not checked because of something the user could clear (a sign-in, an auth prompt, a challenge page, a page that won't load in their browser), don't report yet. Ask them in chat, naming what's in the way, the items it holds up, and what to do. Once they have, resume the same agent with `SendMessage` (load it with `ToolSearch` first if it's deferred) for those items. Report them as not checked only when the user can't clear it or says to skip them.
+
+Once the checker is done, move each screenshot it saved, from the folder or the path Claude in Chrome gave, into a new folder in the session's scratchpad (or under `$TMPDIR` when the session has none). Run the `cadgentic:optimize-image` skill on them. Then remove the folder from step 4 with `rm <folder>/.gitignore` and `rmdir <folder>`, whether every screenshot saved or not.
 
 ## 6. Report
 
@@ -223,6 +238,10 @@ Not checked
 Not from this branch
 - <what's off>, also there without the change (<page>, <width>)
 
+Screenshots
+- <path>: <what it shows> (<page or admin screen>, <width>)
+- Not saved: <what it would show>, <where>: <why>
+
 Console: clean, or the errors
 Checked by: a fresh subagent, or this session. <the browser each width was checked in>
 ```
@@ -239,7 +258,7 @@ Post a result that's going to stand. When a calling skill said it will fix failu
 
 - It starts with `## QA on <environment>`, then the verdict line and the URL.
 - The Passed, Failed, and Not checked lists each go under a `###` heading, leaving out the empty ones.
-- It leaves out the `Not from this branch` lines, which aren't about this pull request.
+- It leaves out the `Not from this branch` lines, which aren't about this pull request, and the screenshots, which are for the handoff.
 - It says an agent ran the check. Nothing reads as the user's own checking, like "I checked."
 - It ends with a blank line and `🤖 QA by [Claude Code](https://claude.com/claude-code)`, with no voice label.
 
@@ -257,5 +276,5 @@ EOF
 
 ## 8. After the report
 
-- **Run from another skill:** hand back the verdict and the report. That skill decides whether to fix and check again.
+- **Run from another skill:** hand back the verdict and the report, screenshots included. That skill decides whether to fix and check again.
 - **Run by hand:** stop after the report. Don't change code unless the user asks.

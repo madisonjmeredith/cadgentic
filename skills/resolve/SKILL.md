@@ -133,7 +133,7 @@ This step runs once the work is pushed, on a follow-up run too.
 
 On a Jira ticket, move it to the testing status (the reference's "Moving its status") before the first QA run, and leave it there even if QA gives up.
 
-Invoke the `cadgentic:qa` skill with the issue or ticket (`#<number>` or the key), and pass on what the deploy reported. Tell it you'll fix failures and check again, so it holds a failure back instead of posting it. It checks the review environment and posts its result on the pull request once the result stands.
+Invoke the `cadgentic:qa` skill with the issue or ticket (`#<number>` or the key), and pass on what the deploy reported. Tell it you'll fix failures and check again, so it holds a failure back instead of posting it. On a Jira ticket, also tell it a handoff follows, so it saves screenshots for it. It checks the review environment and posts its result on the pull request once the result stands.
 
 If an item fails, fix it, commit, deploy again the same way, and run `cadgentic:qa` again. Two fix rounds at most.
 
@@ -141,7 +141,7 @@ If something still fails after the second round, stop. Make sure that last faili
 
 ### Hand off
 
-With a handoff skill, invoke it with the issue or ticket and `handoff` (`<ref> handoff`). Pass it qa's report (the verdict, the environment and URL it checked, and what it couldn't check), the branch, the base branch, the pull request's URL, and anything the deploy said going live still needs. Those steps go in its reply under a bold `Deployment notes:` label, which is where `cadgentic:go-live` reads them. It drafts the reply on the tracker and decides whether and when it posts. If it says it doesn't handle this tracker, there's no handoff.
+With a handoff skill, invoke it with the issue or ticket and `handoff` (`<ref> handoff`). Pass it qa's report (the verdict, the environment and URL it checked, what it couldn't check, and its screenshots, saved or not), the branch, the base branch, the pull request's URL, and anything the deploy said going live still needs. Those steps go in its reply under a bold `Deployment notes:` label, which is where `cadgentic:go-live` reads them. It drafts the reply on the tracker and decides whether and when it posts. If it says it doesn't handle this tracker, there's no handoff.
 
 Return the pull request's URL, the QA verdict, and where the handoff stands.
 

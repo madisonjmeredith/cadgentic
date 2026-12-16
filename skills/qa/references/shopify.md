@@ -41,3 +41,11 @@ A final URL ending in `/password` means the storefront is locked.
 - A section: the templates and section groups that use it, `grep -l '"type": "<section>"' templates/*.json sections/*.json`. A section in a group like `sections/header-group.json` renders on every page.
 - A snippet: the sections, snippets, and layouts that render it (`grep -rlE "(render|include) '<snippet>'" sections snippets layout`), then the templates that use those.
 - A product, collection, or article page needs a real handle. Follow a link from a collection or blog page instead of guessing one.
+
+## Admin screens
+
+For a screenshot of something the change added in the admin. `<handle>` is the `store` value in `shopify.theme.toml` without `.myshopify.com`.
+
+- **A section's or block's settings:** the theme editor for the theme under review, on a page that renders the section: `https://admin.shopify.com/store/<handle>/themes/<theme id>/editor?previewPath=<path>`. Click the section in the sidebar to open its settings.
+- **A theme setting** from `config/settings_schema.json`: the same editor, then Theme settings in the sidebar and the setting's group.
+- **A metafield definition:** `https://admin.shopify.com/store/<handle>/settings/custom_data/<owner>/metafields`, with `product`, `collection`, or whichever resource owns it.

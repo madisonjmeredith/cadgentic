@@ -25,3 +25,7 @@ The `static/version` part of asset URLs comes from static content signing, which
 
 - A template, block, or layout file: the pages whose layout handle uses it. `catalog_product_view` is product pages, `catalog_category_view` category pages, `cms_index_index` the home page, and `checkout_cart_index` the cart.
 - A product or category page needs a real URL. Follow a link from the home page or a category page instead of guessing one.
+
+## Admin screens
+
+For a screenshot of something the change added in the admin, like a config field from `etc/adminhtml/system.xml`. The admin's URL comes from the project's notes. Admin URLs carry a secret key by default, so a deep link may land on the dashboard. Give the checker the admin's URL and the click path, like `Stores › Configuration › Catalog › Catalog › Storefront`.

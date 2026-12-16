@@ -6,7 +6,7 @@ The comment that hands a ticket's work back once it's on a review environment an
 
 **From `cadgentic:resolve`,** which passes:
 
-- qa's report: the verdict, the environment and the URL it checked, and what it couldn't check
+- qa's report: the verdict, the environment and the URL it checked, what it couldn't check, and its screenshots, saved or not
 - the branch, the base branch, and the pull request's URL
 - the deployment notes: steps going live needs that the deploy couldn't do
 
@@ -15,6 +15,7 @@ The comment that hands a ticket's work back once it's on a review environment an
 - **The QA result** from a `cadgentic:qa` run earlier in this session. Without one, use the newest comment on the branch's pull request that starts `## QA on <environment>`, followed by the verdict and the URL:
   - **GitHub:** `gh pr view <branch> --json number,url,baseRefName,comments`.
   - **Bitbucket:** load `listBitbucketRepoPullRequests` and `listBitbucketRepoPullRequestComments` from the Bitbucket MCP server in `SKILL.md`'s settings. Then call `listBitbucketRepoPullRequests` with `state: "OPEN"` and `q: source.branch.name = "<branch>"`, and `listBitbucketRepoPullRequestComments` on what it finds. `workspaceId` and `repoId` come from the origin URL: `git@bitbucket.org:acme/storefront.git` gives `acme` and `storefront`.
+- **The screenshots** from that qa run's report, when it ran in this session.
 - **The deployment notes** from the user's input, or from a `cadgentic:deploy-for-review` report earlier in this session. Otherwise there are none.
 - **The base branch** from the pull request, or the default branch when there isn't one.
 
@@ -29,6 +30,8 @@ When the user has handed this ticket off before, add `--since="<created time of 
 **The ticket.** The description says what was asked and what the reporter calls things. On a later round, the comments since the user's last handoff are the feedback to answer.
 
 **This session,** when the work happened here: which pages were checked, and what a reviewer has to set up to see the change.
+
+Keep only the screenshots whose files are still there (`ls <path>`), and number them in the order qa listed them.
 
 ## 2. Stop when there's nothing to hand off
 
@@ -46,6 +49,7 @@ Invoke the `cadgentic:house-style` skill's **repo** type for a Jira handoff comm
 - the ticket's summary and description, and the feedback since the last handoff
 - this round's commit subjects and bodies
 - qa's verdict, environment, URL, and what it couldn't check
+- the screenshots, numbered, with what each shows
 - the deployment notes, as reported
 - what the session showed, and the user's input
 - whether this is the first handoff or a later round
@@ -56,6 +60,7 @@ The writer owns the words. This skill owns the shape, so ask for it and check wh
 - Another ticket named by its bare key (`ABC-123`), not as a link or in backticks. Posting links it.
 - A first line saying where the work is ready for review, naming the environment as qa did.
 - What changed: a list with one line per change, or a single sentence when it's one change.
+- `[screenshot N]` on a line of its own for each screenshot, each one once.
 - The URL qa checked, written out in full with its query string kept, since a theme ID rides in it. Several pages go one per line, each with a short label.
 - When there are deployment notes, a line reading exactly `Deployment notes:` and then a list with every step the deploy reported, each saying what to do and where. Keep that label word for word. `cadgentic:go-live` looks for it in the user's own comments on the ticket and carries out the steps under it before or after it deploys. Add no step that wasn't reported, and drop none that was.
 
@@ -70,11 +75,12 @@ Handoff for <KEY>, tagging <name>:
 
 Based on: <N commits on <branch>> / this session / the ticket
 QA: <verdict> on <environment>, <URL>
+Screenshot <N>: <path>, <what it shows>
 Check: <what qa couldn't check, and anything else unverified>
 On your go-ahead: post the comment, assign to <name> (now <current assignee>), move <current status> → <testing status>
 ```
 
-Each note is one line. Leave out `Check:` when there's nothing on it. When no one is tagged, the first line is `Handoff for <KEY>, no tag (you're the reporter):` and the last line drops the assignment. When the ticket is already in the testing status, or the setting is empty, the last line drops the move. That's the usual case after `cadgentic:resolve`, which moves it before QA.
+Each note is one line, with a `Screenshot` line for each one in the comment, so the user can open it. A screenshot qa couldn't save goes on `Check:` as one to add by hand once the comment is posted, with what it would show and where. Leave out `Check:` when there's nothing on it. When no one is tagged, the first line is `Handoff for <KEY>, no tag (you're the reporter):` and the last line drops the assignment. When the ticket is already in the testing status, or the setting is empty, the last line drops the move. That's the usual case after `cadgentic:resolve`, which moves it before QA.
 
 Then wait. Don't post the comment or change the ticket without the user's go-ahead. When they ask for changes, make them and show the draft again.
 
@@ -86,4 +92,4 @@ Then wait. Don't post the comment or change the ticket without the user's go-ahe
 
 If step 2 or 3 fails, still do the other, and say which one failed.
 
-Finish with the comment's link, the ticket's assignee, and its status.
+Finish with the comment's link, the ticket's assignee, and its status, and any screenshot that didn't make it into the comment, for the user to add by hand.
