@@ -1,5 +1,5 @@
 ---
-name: deploy-for-review
+name: preview
 description: Deploy a branch for review (a Shopify preview, redesign, or pre-launch theme, a staging branch a GitHub workflow deploys, or Magento Cloud staging) and report where to check it and how the deploy is known to have landed. cadgentic:resolve calls it as its deploy skill after the pull request and after each QA fix round. Says when a repo has none of these flows, or has its own "Deploying for review" steps, so resolve can follow the project's section instead. Never deploys to production.
 argument-hint: <ABC-123 or #123> [branch] [base branch] [pull request URL]
 ---
@@ -35,7 +35,7 @@ On a Shopify theme repo (it has `shopify.theme.toml`), invoke the `cadgentic:the
 
 | What it prints | Flow |
 |---|---|
-| `mode: "live"`, `preview_on_pr: true` | **Preview.** The pull request builds a preview theme and the work is reviewed there. Nothing is merged before review. |
+| `mode: "live"`, `preview_on_pr: true` | **Preview theme.** The pull request builds a preview theme and the work is reviewed there. Nothing is merged before review. |
 | `mode: "redesign"` | **Redesign.** Merging into the base branch deploys the redesign theme, and the work is reviewed there. |
 | `deploys: false`, or `mode: "live"` with `preview_on_pr: false` | No review environment these steps know. Stop and say so. |
 
@@ -48,7 +48,7 @@ A store that hasn't launched is the exception to the first row. Its client revie
   curl -s -o /dev/null -L -w '%{url_effective}\n' https://<store>/
   ```
 
-On the pre-launch flow, merging into `main` deploys the live theme, and the work is reviewed there. If the storefront isn't locked, the store has launched: use the preview flow, and say so in the report.
+On the pre-launch flow, merging into `main` deploys the live theme, and the work is reviewed there. If the storefront isn't locked, the store has launched: use the preview theme flow, and say so in the report.
 
 On a Magento Cloud repo (it has `.magento.app.yaml`), the flow is **Cloud**. The pull request targets the base branch and stays open through review. The work is reviewed on the Cloud staging site, which a push of `staging` to the Cloud remote deploys. The Cloud remote is the one whose URL is on `magento.cloud` (`git remote -v`). Go by the URL, since its name differs by project. If more than one remote is on `magento.cloud` and the project's `CLAUDE.md` doesn't say which one staging deploys from, stop and say so.
 
@@ -66,7 +66,7 @@ The local check in `cadgentic:resolve` is the gate, and each flow below puts the
 
 ## Deploy
 
-### Preview flow
+### Preview theme flow
 
 Pushing the pull request starts the Preview Theme run. Wait for it (`gh pr checks <number> --watch`). If it fails, read the log (`gh run view <id> --log-failed`), where a file Shopify rejected is named. Fix it, commit with the `cadgentic:commit` skill, and wait again. Nothing gets merged.
 
@@ -104,10 +104,10 @@ Never push the base branch and never merge into it. That's going live, which is 
    git fetch origin
    git checkout staging
    git merge --ff-only origin/staging
-   CLAUDE_SKILL=deploy-for-review git merge --no-ff --no-edit <branch>
+   CLAUDE_SKILL=preview git merge --no-ff --no-edit <branch>
    ```
 
-   Keep the `CLAUDE_SKILL=deploy-for-review` prefix. Cadgentic's hook blocks a merge into a protected branch on a work project without it, and teams often protect `staging`.
+   Keep the `CLAUDE_SKILL=preview` prefix. Cadgentic's hook blocks a merge into a protected branch on a work project without it, and teams often protect `staging`.
 
    If `staging` won't fast-forward, the local branch holds commits that were never pushed. Check the work's branch back out, and stop.
 2. If the merge conflicts, run `git merge --abort`, check the work's branch back out, and stop. The conflict is with someone else's work on staging, which is the user's to sort out. Never settle it by merging `staging` into the work's branch. `staging` holds work that hasn't gone live, and the pull request would carry all of it.
@@ -146,8 +146,8 @@ Never push the base branch and never merge into it, on `origin` or on the Cloud 
 
    The first merge brings in commits Cloud made on its own side, and does nothing when there are none.
 2. If either merge conflicts, run `git merge --abort`, remove the worktree, and stop. The conflict is with someone else's work on staging, which is the user's to sort out. Never settle it by merging `staging` into the work's branch. `staging` holds work that hasn't gone live, and the pull request would carry all of it.
-3. Push to `origin` from the worktree: `CLAUDE_SKILL=deploy-for-review git push origin HEAD:staging`. Keep the prefix on both pushes. Cadgentic's hook blocks pushing anything but a branch's own local copy onto a protected branch without it. If the push is rejected because `staging` moved, fetch, merge the remote's copy in (`git merge --no-edit origin/staging`), and push again.
-4. Push to the Cloud remote: `CLAUDE_SKILL=deploy-for-review git push <cloud> HEAD:staging`. This push is the deploy. It prints the build and deploy log and only returns when the deploy ends. That's often 10 minutes or more, even for a small change, which is longer than a foreground command gets. Run it in the background, on its own, with nothing piped after it, and end the turn. It reports back when it's done.
+3. Push to `origin` from the worktree: `CLAUDE_SKILL=preview git push origin HEAD:staging`. Keep the prefix on both pushes. Cadgentic's hook blocks pushing anything but a branch's own local copy onto a protected branch without it. If the push is rejected because `staging` moved, fetch, merge the remote's copy in (`git merge --no-edit origin/staging`), and push again.
+4. Push to the Cloud remote: `CLAUDE_SKILL=preview git push <cloud> HEAD:staging`. This push is the deploy. It prints the build and deploy log and only returns when the deploy ends. That's often 10 minutes or more, even for a small change, which is longer than a foreground command gets. Run it in the background, on its own, with nothing piped after it, and end the turn. It reports back when it's done.
    - If it's rejected because Cloud's `staging` moved, fetch that copy (`git fetch <cloud> staging`), merge it in (`git merge --no-edit <cloud>/staging`), and push to `origin` and then to the Cloud remote again. Never force a push to either remote.
 5. Read the whole output when the push returns. Unless it was rejected, the worktree has done its job, so remove it from the repo: `git worktree remove <dir>`. Then go by what the output says, not by the exit code, which may not say whether the deploy worked.
    - `Deployment completed` means the deploy landed.

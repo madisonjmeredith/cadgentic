@@ -130,7 +130,7 @@ These you run, or ask Claude for:
 - `/cadgentic:commit` makes one commit. See [Committing and opening pull requests](#committing-and-opening-pull-requests).
 - `/cadgentic:pull-request` opens a pull request on GitHub or Bitbucket and stops on any other host. It never merges.
 - `/cadgentic:resolve` takes a GitHub issue or a Jira ticket from a plan to a pull request. See [Working an issue or ticket](#working-an-issue-or-ticket).
-- `/cadgentic:deploy-for-review` deploys a branch where a reviewer can see it and reports where to check it. `resolve` runs it after the pull request and after each QA fix round. It never deploys to production. See [Deploying for review](#deploying-for-review).
+- `/cadgentic:preview` deploys a branch where a reviewer can see it and reports where to check it. `resolve` runs it after the pull request and after each QA fix round. It never deploys to production. See [Deploying for review](#deploying-for-review).
 - `/cadgentic:handoff ABC-123` drafts the Jira comment that hands a ticket's work back for review, or that answers a ticket asking a question. `resolve` runs it when the handoff skill setting is empty. A handoff waits for your go-ahead, then posts, assigns the ticket to the reporter, and moves it to the testing status. A reply posts only when you say so. See [Deploying for review](#deploying-for-review).
 - `/cadgentic:go-live` deploys a Jira ticket's branch to production once a reviewer approves it. It runs only when you type it. See [Going live](#going-live).
 - `/cadgentic:log-time` posts Jira worklogs from a line of shorthand each, with the descriptions in your words or written from your ticket comments or commits. It posts without asking and runs only when you type it. See [Logging time](#logging-time).
@@ -180,7 +180,7 @@ After the pull request, `resolve` can deploy the work where a reviewer can see i
 
 The deploy comes from the first of these the project has:
 
-1. Cadgentic's own `deploy-for-review` skill. `resolve` gives it the issue or ticket, the branch, the base branch, and the pull request's URL. The skill deploys the work and reports back:
+1. Cadgentic's own `preview` skill. `resolve` gives it the issue or ticket, the branch, the base branch, and the pull request's URL. The skill deploys the work and reports back:
    - the URL to check and the environment's name
    - how it knows the deploy landed, like the run it watched
    - a build marker on the page, like a theme ID, if there is one
@@ -206,7 +206,7 @@ A GitHub issue gets no handoff unless you set one. Merging the pull request clos
 
 ### What Cadgentic's deploy covers
 
-`/cadgentic:deploy-for-review` works out the flow from the repo. It never deploys to production, and it finishes on the work's branch so a fix round commits there.
+`/cadgentic:preview` works out the flow from the repo. It never deploys to production, and it finishes on the work's branch so a fix round commits there.
 
 - A Shopify theme repo, read off theme-sync's `target <base>`. When pull requests get a preview theme, it waits for the pull request's preview theme and merges nothing. When the base branch deploys a redesign theme, it merges the branch with theme-sync, pushes the base branch, and watches the Deploy run.
 - A Shopify store that hasn't launched, where the client reviews work on the live theme behind the storefront password. It takes the redesign steps against `main` and the live theme, but only when you say so in chat and the storefront is still locked.
@@ -350,7 +350,7 @@ The hook runs before every Bash command and every Bitbucket pull request tool. I
 - a `git commit` that doesn't come through `/cadgentic:commit`, including a second commit on one run of it
 - a `gh issue create` that doesn't come through `/cadgentic:issue`
 - on work projects, a `gh pr create` that doesn't come through `/cadgentic:pull-request`
-- on work projects, a commit, merge, pull from another branch, cherry-pick, revert, or `am` on a protected branch, and a push that puts another branch onto one, force pushes one, or deletes one. Merging or pushing the branch's own copy passes, and so do the merges and pushes `/cadgentic:go-live`, `/cadgentic:deploy-for-review`, and `/cadgentic:resolve` make on purpose.
+- on work projects, a commit, merge, pull from another branch, cherry-pick, revert, or `am` on a protected branch, and a push that puts another branch onto one, force pushes one, or deletes one. Merging or pushing the branch's own copy passes, and so do the merges and pushes `/cadgentic:go-live`, `/cadgentic:preview`, and `/cadgentic:resolve` make on purpose.
 - a Bitbucket pull request created without `/cadgentic:pull-request` in the session
 - a pull request merge or approval: any Bitbucket one, and on work projects a `gh pr merge` or `gh pr review --approve`
 - on a Shopify theme repo, a `git merge` or `git pull` into a branch the deploy workflow deploys from, and any `gh pr merge`

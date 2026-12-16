@@ -90,7 +90,7 @@ class GitGuardTest(unittest.TestCase):
         cls.pr_skill = transcript("pr", skill("cadgentic:pull-request", PAST))
         cls.pr_typed = transcript("pr-typed", typed("cadgentic:pull-request", PAST))
         cls.go_live = transcript("go-live", typed("cadgentic:go-live", PAST))
-        cls.deploy = transcript("deploy", skill("cadgentic:deploy-for-review", PAST))
+        cls.deploy = transcript("deploy", skill("cadgentic:preview", PAST))
 
     @classmethod
     def tearDownClass(cls):
@@ -222,9 +222,9 @@ class GitGuardTest(unittest.TestCase):
         self.assertDenied(self.bash(self.work_main, f"CLAUDE_SKILL=go-live {merge}", self.none), "merge into")
         self.assertDenied(self.bash(self.work_main, f"CLAUDE_SKILL=commit {merge}", self.go_live), "merge into")
         push = "git push origin HEAD:main"
-        self.assertIsNone(self.bash(self.work_feature, f"CLAUDE_SKILL=deploy-for-review {push}", self.deploy))
-        self.assertDenied(self.bash(self.work_feature, f"CLAUDE_SKILL=deploy-for-review {push}", self.go_live), "push")
-        self.assertDenied(self.bash(self.work_feature, f"CLAUDE_SKILL=deploy-for-review {push} --force", self.deploy),
+        self.assertIsNone(self.bash(self.work_feature, f"CLAUDE_SKILL=preview {push}", self.deploy))
+        self.assertDenied(self.bash(self.work_feature, f"CLAUDE_SKILL=preview {push}", self.go_live), "push")
+        self.assertDenied(self.bash(self.work_feature, f"CLAUDE_SKILL=preview {push} --force", self.deploy),
                           "force push")
 
     def test_issues_need_the_marker_everywhere(self):

@@ -16,7 +16,7 @@ The comment that hands a ticket's work back once it's on a review environment an
   - **GitHub:** `gh pr view <branch> --json number,url,baseRefName,comments`.
   - **Bitbucket:** load `listBitbucketRepoPullRequests` and `listBitbucketRepoPullRequestComments` from the Bitbucket MCP server in `SKILL.md`'s settings. Then call `listBitbucketRepoPullRequests` with `state: "OPEN"` and `q: source.branch.name = "<branch>"`, and `listBitbucketRepoPullRequestComments` on what it finds. `workspaceId` and `repoId` come from the origin URL: `git@bitbucket.org:acme/storefront.git` gives `acme` and `storefront`.
 - **The screenshots** from that qa run's report, when it ran in this session.
-- **The deployment notes** from the user's input, or from a `cadgentic:deploy-for-review` report earlier in this session. Otherwise there are none.
+- **The deployment notes** from the user's input, or from a `cadgentic:preview` report earlier in this session. Otherwise there are none.
 - **The base branch** from the pull request, or the default branch when there isn't one.
 
 **The commits.** Run `git fetch origin`, then read this round's commits, subjects and bodies:

@@ -24,7 +24,7 @@ ASSIGN = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
 HEREDOC = re.compile(r"<<(-?)[ \t]*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\2")
 VAR = re.compile(r"\$(?:\{([A-Za-z_][A-Za-z0-9_]*)\}|([A-Za-z_][A-Za-z0-9_]*))")
 BITBUCKET_PR = re.compile(r"^mcp__.+__(create|merge|approve)BitbucketRepoPullRequest$")
-DEPLOYERS = ("go-live", "deploy-for-review", "resolve")
+DEPLOYERS = ("go-live", "preview", "resolve")
 MERGE_VALUE_OPTS = {"-m", "-F", "-s", "-X", "--message", "--file", "--strategy", "--strategy-option", "--into-name"}
 PUSH_VALUE_OPTS = {"-o", "--push-option", "--repo", "--receive-pack", "--exec"}
 WRITES = {"merge": "merge into", "pull": "pull into", "cherry-pick": "cherry-pick onto",

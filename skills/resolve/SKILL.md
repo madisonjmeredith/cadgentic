@@ -113,7 +113,7 @@ This step runs once the work is pushed, on a follow-up run too.
 
 ### Deploy for review
 
-1. **Cadgentic's deploy.** Invoke `cadgentic:deploy-for-review` with the issue or ticket, the branch, the base branch, and the pull request's URL. It deploys the work for review and reports back:
+1. **Cadgentic's deploy.** Invoke `cadgentic:preview` with the issue or ticket, the branch, the base branch, and the pull request's URL. It deploys the work for review and reports back:
    - the URL to check, and the environment's name
    - how it knows the deploy landed, such as the run or commit it watched
    - a build marker the page carries, like a theme ID, if there is one
