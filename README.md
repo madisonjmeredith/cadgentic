@@ -64,7 +64,3 @@ Claude reaches for these on its own:
 ## The hook
 
 A hook sends `git commit`, `gh issue create`, and `gh pr create` through their skills and keeps work off protected branches. When it blocks something, Claude gets the reason and the skill to use instead. [The hook's page](hooks/README.md) lists everything it blocks.
-
-## Reporting a problem
-
-If a skill does the wrong thing, or the hook blocks something it shouldn't, file an issue on this repo.
