@@ -63,6 +63,6 @@ Claude reaches for these on its own:
 - [`side-issue`](skills/side-issue/README.md) files a bug Claude notices outside the current work, if it's worth filing.
 - [`house-style`](skills/house-style/README.md) writes the words for commits, pull requests, issues, tickets, and handoffs.
 
-## The hook
+## The hooks
 
-A hook sends `git commit`, `gh issue create`, and `gh pr create` through their skills and keeps work off protected branches. When it blocks something, Claude gets the reason and the skill to use instead. [The hook's page](hooks/README.md) lists everything it blocks.
+A hook sends `git commit`, `gh issue create`, and `gh pr create` through their skills and keeps work off protected branches. When it blocks something, Claude gets the reason and the skill to use instead. A second hook names the session after the ticket or issue [`resolve`](skills/resolve/README.md) is working on. [The hooks page](hooks/README.md) lists everything the first one blocks.

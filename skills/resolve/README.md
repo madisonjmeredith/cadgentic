@@ -7,7 +7,7 @@
 /resolve 123
 ```
 
-A Jira key reads the ticket with its comments and attachments. A number, `#123`, `owner/repo#123`, or a URL reads a GitHub issue.
+A Jira key reads the ticket with its comments and attachments. A number, `#123`, `owner/repo#123`, or a URL reads a GitHub issue. A [hook](../../hooks/README.md#the-session-title) names the session after it: `ABC-123` or `#123`.
 
 ## Planning and building
 
