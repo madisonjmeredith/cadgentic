@@ -7,7 +7,7 @@ import { dirname, join } from 'node:path';
 import { before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-const skill = join(dirname(fileURLToPath(import.meta.url)), '..', 'skills', 'optimize-image');
+const skill = join(dirname(fileURLToPath(import.meta.url)), '..', 'skills', 'optimize');
 const script = join(skill, 'optimize-image.mjs');
 const deps = process.env.CADGENTIC_DEPS ?? join(tmpdir(), 'cadgentic-test-deps');
 let sharp;

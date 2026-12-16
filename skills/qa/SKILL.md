@@ -209,7 +209,7 @@ If the agent reports that it can't reach any browser tools, run the checklist in
 
 When the checker comes back with a `Blocked:` line, or marks items not checked because of something the user could clear (a sign-in, an auth prompt, a challenge page, a page that won't load in their browser), don't report yet. Ask them in chat, naming what's in the way, the items it holds up, and what to do. Once they have, resume the same agent with `SendMessage` (load it with `ToolSearch` first if it's deferred) for those items. Report them as not checked only when the user can't clear it or says to skip them.
 
-Once the checker is done, move each screenshot it saved, from the folder or the path Claude in Chrome gave, into a new folder in the session's scratchpad (or under `$TMPDIR` when the session has none). Run the `cadgentic:optimize-image` skill on them. Then remove the folder from step 4 with `rm <folder>/.gitignore` and `rmdir <folder>`, whether every screenshot saved or not.
+Once the checker is done, move each screenshot it saved, from the folder or the path Claude in Chrome gave, into a new folder in the session's scratchpad (or under `$TMPDIR` when the session has none). Run the `cadgentic:optimize` skill on them. Then remove the folder from step 4 with `rm <folder>/.gitignore` and `rmdir <folder>`, whether every screenshot saved or not.
 
 ## 6. Report
 

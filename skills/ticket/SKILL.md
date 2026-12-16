@@ -105,7 +105,7 @@ If a reply isn't in that form, or the second one still read no files, file the t
   ```
 
   Pass a file in the folder it prints as the screenshot's `filePath`. Without one, the server saves nothing. Move the file to a new folder in the session's scratchpad (or under `$TMPDIR` when the session has none). Then remove the printed folder with `rm <folder>/.gitignore` and `rmdir <folder>`, whether the screenshot worked or not.
-- Run the `cadgentic:optimize-image` skill on the moved file before it goes anywhere.
+- Run the `cadgentic:optimize` skill on the moved file before it goes anywhere.
 - If any of this fails, file without a screenshot and say so.
 
 ## 4. Write it

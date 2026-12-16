@@ -12,7 +12,7 @@ Every machine needs:
 - git
 - Python 3, for the hook
 - Perl, for the comment and docs scripts
-- Node 20.9 or later with npm, for the SVG and image skills (Claude runs those on its own whenever it handles an SVG or image)
+- Node 20.9 or later with npm, for the optimize skill (Claude runs it on its own whenever it handles an SVG or image)
 
 Add whichever of these your work calls for:
 
@@ -140,12 +140,12 @@ These you run, or ask Claude for:
 - `/cadgentic:theme-sync main` pulls the theme a Shopify deploy branch deploys to and commits what came down. Add `--merge <branch>` to merge a branch on top. It never pushes. See [Syncing a Shopify theme](#syncing-a-shopify-theme).
 - `/cadgentic:update-docs` checks a repo's CLAUDE.md, README, and other docs against the current change. `/cadgentic:update-docs audit` checks every claim in them against the code instead.
 - `/cadgentic:prune-comments` runs the comment pass on its own, for work that won't go through the commit skill.
-- `/cadgentic:optimize-svg` and `/cadgentic:optimize-image` optimize the SVGs or images in the working tree. Pass a base ref to cover a whole branch.
+- `/cadgentic:optimize` optimizes the SVGs and images in the working tree. Pass a base ref to cover a whole branch.
 
 These Claude reaches for on its own:
 
 - `side-issue` hands a bug or enhancement found mid-task to a background agent that decides whether it deserves an issue and files it if so. On a work project with a Jira assignee set, that's a Jira ticket through `/cadgentic:ticket` instead of a GitHub issue. Whatever it files gets a comment on the branch's pull request, posted once the pull request is open.
-- `optimize-svg` and `optimize-image` run whenever an SVG or image Claude is handling goes into a repo, a CMS, or your hands.
+- `optimize` runs whenever an SVG or image Claude is handling goes into a repo, a CMS, or your hands.
 - `house-style` writes the words for the commit, pull request, issue, ticket, docs, handoff, and qa skills.
 
 ## Settings
