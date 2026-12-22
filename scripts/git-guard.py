@@ -9,6 +9,8 @@ import shlex
 import sys
 from datetime import datetime, timezone
 
+from transcript import rows, skill_calls
+
 HOME = os.path.expanduser("~")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PLUGIN_JSON = os.path.join(ROOT, ".claude-plugin", "plugin.json")
@@ -275,27 +277,20 @@ def own_copy(top, ref, branch):
 @functools.lru_cache(maxsize=None)
 def last_skill_time(transcript, skill):
     """Epoch seconds when the session last ran cadgentic:<skill> (or a skill named plain <skill>), or None."""
-    names = {skill, f"cadgentic:{skill}"}
     typed = re.compile(r"<command-name>/(?:cadgentic:)?" + re.escape(skill) + r"</command-name>")
-    needle = skill.encode()
     last = None
-    with open(transcript, "rb") as f:
-        for line in f:
-            if needle not in line or (b'"Skill"' not in line and b"<command-name>" not in line):
-                continue
-            try:
-                e = json.loads(line)
-                when = datetime.strptime(e["timestamp"][:19], "%Y-%m-%dT%H:%M:%S")
-            except (ValueError, KeyError, TypeError):
-                continue
-            content = (e.get("message") or {}).get("content")
-            if e.get("type") == "assistant" and isinstance(content, list):
-                ran = any(isinstance(b, dict) and b.get("type") == "tool_use" and b.get("name") == "Skill"
-                          and (b.get("input") or {}).get("skill") in names for b in content)
-            else:
-                ran = e.get("type") == "user" and isinstance(content, str) and typed.search(content) is not None
-            if ran:
-                last = when.replace(tzinfo=timezone.utc).timestamp()
+    for row in rows(transcript, skill):
+        try:
+            when = datetime.strptime(row["timestamp"][:19], "%Y-%m-%dT%H:%M:%S")
+        except (ValueError, KeyError, TypeError):
+            continue
+        if row.get("type") == "user":
+            content = (row.get("message") or {}).get("content")
+            ran = isinstance(content, str) and typed.search(content)
+        else:
+            ran = skill_calls(row, skill)
+        if ran:
+            last = max(last or 0, when.replace(tzinfo=timezone.utc).timestamp())
     return last
 
 

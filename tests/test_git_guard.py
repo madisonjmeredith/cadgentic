@@ -74,6 +74,9 @@ class GitGuardTest(unittest.TestCase):
             return {"type": "assistant", "timestamp": ts, "message": {"content": [
                 {"type": "tool_use", "id": "t1", "name": "Skill", "input": {"skill": name}}]}}
 
+        def started(name, ts):
+            return {"type": "call-started", "timestamp": ts, "toolUseId": "t1", "name": "Skill", "input": {"skill": name}}
+
         def typed(name, ts):
             return {"type": "user", "timestamp": ts, "message": {
                 "content": f"<command-message>{name}</command-message>\n<command-name>/{name}</command-name>"}}
@@ -84,6 +87,10 @@ class GitGuardTest(unittest.TestCase):
         cls.stale = transcript("stale", skill("cadgentic:commit", PAST))
         cls.typed = transcript("typed", typed("cadgentic:commit", NOW))
         cls.other_skill = transcript("other", skill("cadgentic:commit-message", NOW))
+        cls.started = transcript("started", started("cadgentic:commit", NOW))
+        cls.started_then_older = transcript("started-then-older", started("cadgentic:commit", NOW),
+                                            skill("cadgentic:commit", PAST))
+        cls.started_stale = transcript("started-stale", started("cadgentic:commit", PAST))
         cls.garbled = os.path.join(root, "garbled.jsonl")
         with open(cls.garbled, "w") as f:
             f.write('{"type": "assistant", "message": {"content": "commit"\nnot json at all commit\n')
@@ -91,6 +98,8 @@ class GitGuardTest(unittest.TestCase):
         cls.pr_typed = transcript("pr-typed", typed("cadgentic:pull-request", PAST))
         cls.go_live = transcript("go-live", typed("cadgentic:go-live", PAST))
         cls.deploy = transcript("deploy", skill("cadgentic:preview", PAST))
+        cls.pr_started = transcript("pr-started", started("cadgentic:pull-request", PAST))
+        cls.deploy_started = transcript("deploy-started", started("cadgentic:preview", PAST))
 
     @classmethod
     def tearDownClass(cls):
@@ -126,12 +135,13 @@ class GitGuardTest(unittest.TestCase):
 
     def test_commit_needs_a_fresh_skill_call(self):
         self.assertDenied(self.bash(self.personal, f"{M}{G} {CM} -m x", self.stale), "hasn't run since HEAD")
+        self.assertDenied(self.bash(self.personal, f"{M}{G} {CM} -m x", self.started_stale), "hasn't run since HEAD")
         self.assertDenied(self.bash(self.personal, f"{M}{G} {CM} -m x", self.none), "hasn't run since HEAD")
         self.assertDenied(self.bash(self.personal, f"{M}{G} {CM} -m x", self.other_skill), "hasn't run since HEAD")
         self.assertDenied(self.bash(self.personal, f"{M}{G} {CM} -m x", self.garbled), "hasn't run since HEAD")
 
     def test_fresh_call_can_be_plain_namespaced_or_typed(self):
-        for transcript in (self.fresh, self.fresh_plain, self.typed):
+        for transcript in (self.fresh, self.fresh_plain, self.typed, self.started, self.started_then_older):
             self.assertIsNone(self.bash(self.personal, f"{M}{G} {CM} -m x", transcript), transcript)
 
     def test_unreadable_transcript_fails_open(self):
@@ -223,6 +233,7 @@ class GitGuardTest(unittest.TestCase):
         self.assertDenied(self.bash(self.work_main, f"CLAUDE_SKILL=commit {merge}", self.go_live), "merge into")
         push = "git push origin HEAD:main"
         self.assertIsNone(self.bash(self.work_feature, f"CLAUDE_SKILL=preview {push}", self.deploy))
+        self.assertIsNone(self.bash(self.work_feature, f"CLAUDE_SKILL=preview {push}", self.deploy_started))
         self.assertDenied(self.bash(self.work_feature, f"CLAUDE_SKILL=preview {push}", self.go_live), "push")
         self.assertDenied(self.bash(self.work_feature, f"CLAUDE_SKILL=preview {push} --force", self.deploy),
                           "force push")
@@ -271,6 +282,7 @@ class GitGuardTest(unittest.TestCase):
         self.assertDenied(self.run_guard({**create, "transcript_path": self.none}), "cadgentic:pull-request")
         self.assertIsNone(self.run_guard({**create, "transcript_path": self.pr_skill}))
         self.assertIsNone(self.run_guard({**create, "transcript_path": self.pr_typed}))
+        self.assertIsNone(self.run_guard({**create, "transcript_path": self.pr_started}))
         self.assertIsNone(self.run_guard({**create, "transcript_path": "/nonexistent.jsonl"}))
         read = {"tool_name": "mcp__bitbucket__getBitbucketRepoPullRequest", "tool_input": {}, "cwd": self.outside}
         self.assertIsNone(self.run_guard({**read, "transcript_path": self.none}))

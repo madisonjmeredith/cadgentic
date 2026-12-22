@@ -6,7 +6,8 @@ import re
 import sys
 from urllib.parse import urlsplit
 
-SKILLS = {"resolve", "cadgentic:resolve"}
+from transcript import rows, skill_calls
+
 TYPED = re.compile(r"^[ \t]*/(?:cadgentic:)?resolve(?!\S)[ \t]*(\S*)", re.M)
 JIRA_KEY = r"[A-Z][A-Z0-9]+-[0-9]+"
 
@@ -27,22 +28,12 @@ def key(arg):
 
 
 def last_skill_arg(transcript):
-    arg = ""
-    with open(transcript, "rb") as f:
-        for line in f:
-            if b'"Skill"' not in line or b"resolve" not in line:
-                continue
-            try:
-                e = json.loads(line)
-            except ValueError:
-                continue
-            content = (e.get("message") or {}).get("content")
-            if e.get("type") != "assistant" or not isinstance(content, list):
-                continue
-            for b in content:
-                if (isinstance(b, dict) and b.get("type") == "tool_use" and b.get("name") == "Skill"
-                        and (b.get("input") or {}).get("skill") in SKILLS):
-                    arg = (str(b["input"].get("args") or "").split() or [""])[0]
+    arg = newest = ""
+    for row in rows(transcript, "resolve"):
+        when = row.get("timestamp") or ""
+        for call in skill_calls(row, "resolve"):
+            if when >= newest:
+                arg, newest = (str(call.get("args") or "").split() or [""])[0], when
     return arg
 
 

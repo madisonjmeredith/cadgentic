@@ -8,9 +8,13 @@ import unittest
 HOOK = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts", "session-title.py")
 
 
-def skill(name, args):
-    return {"type": "assistant", "message": {"content": [
+def skill(name, args, ts="2026-01-01T00:00:00.000Z"):
+    return {"type": "assistant", "timestamp": ts, "message": {"content": [
         {"type": "tool_use", "name": "Skill", "input": {"skill": name, "args": args}}]}}
+
+
+def started(name, args, ts="2026-01-01T00:00:00.000Z"):
+    return {"type": "call-started", "timestamp": ts, "name": "Skill", "input": {"skill": name, "args": args}}
 
 
 class SessionTitleTest(unittest.TestCase):
@@ -30,6 +34,9 @@ class SessionTitleTest(unittest.TestCase):
         cls.resolved = transcript("resolved", skill("cadgentic:resolve", "27"))
         cls.plain = transcript("plain", skill("resolve", "abc-123 handoff"))
         cls.twice = transcript("twice", skill("cadgentic:resolve", "ABC-1"), skill("cadgentic:resolve", "ABC-2"))
+        cls.started = transcript("started", started("cadgentic:resolve", "ABC-7"))
+        cls.late_row = transcript("late-row", started("cadgentic:resolve", "ABC-8", "2026-01-01T00:05:00.000Z"),
+                                  skill("cadgentic:resolve", "ABC-1"))
         cls.other = transcript("other", skill("cadgentic:ticket", "ABC-123"))
         cls.garbled = transcript("garbled", skill("cadgentic:resolve", "ABC-5"),
                                  raw='{"type": "assistant", "name": "Skill", "resolve"\n')
@@ -79,6 +86,8 @@ class SessionTitleTest(unittest.TestCase):
         self.assertEqual(self.title("looks good", self.resolved), "#27")
         self.assertEqual(self.title("looks good", self.plain), "ABC-123")
         self.assertEqual(self.title("looks good", self.twice), "ABC-2")
+        self.assertEqual(self.title("looks good", self.started), "ABC-7")
+        self.assertEqual(self.title("looks good", self.late_row), "ABC-8")
         self.assertEqual(self.title("looks good", self.garbled), "ABC-5")
 
     def test_skill_call_never_replaces_a_title(self):
