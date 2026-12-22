@@ -90,6 +90,7 @@ class GitGuardTest(unittest.TestCase):
         cls.started = transcript("started", started("cadgentic:commit", NOW))
         cls.started_then_older = transcript("started-then-older", started("cadgentic:commit", NOW),
                                             skill("cadgentic:commit", PAST))
+        cls.same_second = transcript("same-second", started("cadgentic:commit", "2021-01-01T00:00:00.500Z"))
         cls.started_stale = transcript("started-stale", started("cadgentic:commit", PAST))
         cls.garbled = os.path.join(root, "garbled.jsonl")
         with open(cls.garbled, "w") as f:
@@ -143,6 +144,9 @@ class GitGuardTest(unittest.TestCase):
     def test_fresh_call_can_be_plain_namespaced_or_typed(self):
         for transcript in (self.fresh, self.fresh_plain, self.typed, self.started, self.started_then_older):
             self.assertIsNone(self.bash(self.personal, f"{M}{G} {CM} -m x", transcript), transcript)
+
+    def test_a_call_in_the_second_head_was_made_is_fresh(self):
+        self.assertIsNone(self.bash(self.personal, f"{M}{G} {CM} -m x", self.same_second))
 
     def test_unreadable_transcript_fails_open(self):
         self.assertIsNone(self.bash(self.personal, f"{M}{G} {CM} -m x", "/nonexistent.jsonl"))

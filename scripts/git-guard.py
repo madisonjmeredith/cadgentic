@@ -363,7 +363,8 @@ def check_commit(args, target, raw, transcript, checked_out, reasons):
         return
     ran = last_skill_time(transcript, "commit")
     head_ct = git(target, "log", "-1", "--format=%ct")
-    if ran is None or (head_ct and ran <= int(head_ct)):
+    # Git's time is in whole seconds, so a run in the same second as HEAD may have come after it.
+    if ran is None or (head_ct and ran < int(head_ct)):
         reasons.append(COMMIT_STALE)
 
 
